@@ -3,7 +3,7 @@
 What each agent host already provides for sessions that talk to each other,
 where swarmail adds to it, and where the host's own feature is enough. Checked
 on 2026-10-11 against the versions in the table below, except T3 Code, checked
-on 2026-11-23. Hosts change quickly, so
+on 2026-11-30. Hosts change quickly, so
 recheck a limit before you depend on it.
 
 "Independent sessions" means sessions you started yourself, in separate
@@ -32,7 +32,7 @@ version show none. A test did not prove the absence.
 | Antigravity (agy 1.3.3)           | Yes, tested: `send_message` reaches a separate process | No for an idle interactive session, tested: delivered at next turn      | Context before each model call, and a continue at `Stop`                            |
 | OpenCode 2.0.26                   | No. A client can prompt a session through the HTTP API | Yes, through the prompt API (experimental)                              | An opt-in bridge on the prompt API. Without it, mail is seen at the next inbox read |
 | Grok Build 1.0.50                 | No                                                     | Only in a session hosted by a leader, through an undocumented extension | An opt-in bridge on that extension. Without it, mail is seen at the next inbox read |
-| T3 Code (0.1.11, docs 2026-11-23) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
+| T3 Code (0.1.13, docs 2026-11-30) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
 
 swarmail delivers through each host's own entry point. It does not replace the
 host's messaging. Its notice is one line telling the session to read its inbox.
@@ -315,15 +315,15 @@ All statements here are documented. None were tested.
 
 ## T3 Code
 
-- **Versions read (documented; 2026-11-23).** The release notes of stable
+- **Versions read (documented; 2026-11-30).** The release notes of stable
   [0.1.3](https://github.com/pingdotgg/t3code/releases/tag/v0.1.3) through
-  [0.1.11](https://github.com/pingdotgg/t3code/releases/tag/v0.1.11) (published
-  2026-10-27 to 2026-11-20) and the documents named under Tracking T3 Code, read at
-  the v0.1.11 tag. The cross-environment changes below and the v2
+  [0.1.13](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13) (published
+  2026-10-27 to 2026-11-26) and the documents named under Tracking T3 Code, read at
+  the v0.1.13 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
   thread links are in stable 0.1.4; they were first in
   [nightly `v0.1.4-nightly.20261027.3796`](https://github.com/pingdotgg/t3code/releases/tag/v0.1.4-nightly.20261027.3796).
   The evidence is merged source and documentation, not a running-client test.
-  The installed server is `0.1.12-nightly.20261123.5124`.
+  The installed server is `0.1.14-nightly.20261129.5452`.
 - **Messaging (documented from nightly source).** `t3_thread_send` reaches any thread in the
   environment with `auto` (start an idle thread, steer an active turn, or queue
   behind it), `queue`, `steer` or `restart`, and repeats safely with the same
@@ -439,9 +439,12 @@ automatic bridge startup, lifecycle reader, credential rotation, backend
 following and `pr-sessions`) is compared with
 what T3 Code provides natively. The comparison is repeated for each T3 Code
 stable release and each new minor version. It reads the release notes of
-`pingdotgg/t3code` and these documents in its repository:
-`docs/orchestration-v2/orchestrator-mcp-server.md`,
-`docs/orchestration-v2/feature-lifecycles.md` and `docs/user/outside-agents.md`.
+`pingdotgg/t3code` and its page `docs/user/outside-agents.md`. Until stable
+0.1.11 it also read `docs/orchestration-v2/orchestrator-mcp-server.md` and
+`docs/orchestration-v2/feature-lifecycles.md`; T3 Code deleted that folder in
+stable 0.1.12 ([#41330](https://github.com/pingdotgg/t3code/pull/41330)), so
+those two pages can be read only at the v0.1.11 tag, and the tools and
+lifecycle rules since then come from release notes and pull request text.
 A part that T3 Code now covers is retired or reduced. A part stays only while
 T3 Code does not provide what it does.
 
@@ -481,5 +484,6 @@ T3 Code does not provide what it does.
 - Grok Build: the user guide shipped with 1.0.50 in `~/.grok/docs/user-guide`,
   which is newer than the hosted [docs](https://docs.x.ai/build)
 - T3 Code:
-  [orchestrator tools](https://github.com/pingdotgg/t3code/blob/main/docs/orchestration-v2/orchestrator-mcp-server.md),
+  [orchestrator tools](https://github.com/pingdotgg/t3code/blob/v0.1.11/docs/orchestration-v2/orchestrator-mcp-server.md)
+  (deleted in 0.1.12; last at the v0.1.11 tag),
   [outside agents](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md)
