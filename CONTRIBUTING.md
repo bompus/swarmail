@@ -161,7 +161,7 @@ fails until every folder in `packages/` is named in this section.
   emails the submitter when the listing is approved. It is not known how to
   change an approved listing, or whether it shows a version, so check both once
   it is approved.
-- Gemini CLI extensions gallery (pending until the gallery lists it): the
+- [Gemini CLI extensions gallery](https://geminicli.com/extensions/): the
   `gemini-extension.json` at the repository root, which adds the `swarmail` MCP
   server through `npx -y swarmail-mcp`. People install it with `gemini
   extensions install https://github.com/bompus/swarmail`; the README says so.
