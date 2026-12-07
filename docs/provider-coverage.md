@@ -3,7 +3,7 @@
 What each agent host already provides for sessions that talk to each other,
 where swarmail adds to it, and where the host's own feature is enough. Checked
 on 2026-10-11 against the versions in the table below, except T3 Code, checked
-on 2026-11-30. Hosts change quickly, so
+on 2026-12-07. Hosts change quickly, so
 recheck a limit before you depend on it.
 
 "Independent sessions" means sessions you started yourself, in separate
@@ -32,7 +32,7 @@ version show none. A test did not prove the absence.
 | Antigravity (agy 1.3.3)           | Yes, tested: `send_message` reaches a separate process | No for an idle interactive session, tested: delivered at next turn      | Context before each model call, and a continue at `Stop`                            |
 | OpenCode 2.0.26                   | No. A client can prompt a session through the HTTP API | Yes, through the prompt API (experimental)                              | An opt-in bridge on the prompt API. Without it, mail is seen at the next inbox read |
 | Grok Build 1.0.50                 | No                                                     | Only in a session hosted by a leader, through an undocumented extension | An opt-in bridge on that extension. Without it, mail is seen at the next inbox read |
-| T3 Code (0.1.13, docs 2026-11-30) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
+| T3 Code (0.1.14, docs 2026-12-07) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
 
 swarmail delivers through each host's own entry point. It does not replace the
 host's messaging. Its notice is one line telling the session to read its inbox.
@@ -315,15 +315,19 @@ All statements here are documented. None were tested.
 
 ## T3 Code
 
-- **Versions read (documented; 2026-11-30).** The release notes of stable
+- **Versions read (documented; 2026-12-07).** The release notes of stable
   [0.1.3](https://github.com/pingdotgg/t3code/releases/tag/v0.1.3) through
-  [0.1.13](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13) (published
-  2026-10-27 to 2026-11-26) and the documents named under Tracking T3 Code, read at
-  the v0.1.13 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
+  [0.1.14](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14) (published
+  2026-10-27 to 2026-12-05) and the documents named under Tracking T3 Code, read at
+  the v0.1.14 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
   thread links are in stable 0.1.4; they were first in
   [nightly `v0.1.4-nightly.20261027.3796`](https://github.com/pingdotgg/t3code/releases/tag/v0.1.4-nightly.20261027.3796).
   The evidence is merged source and documentation, not a running-client test.
-  The installed server is `0.1.14-nightly.20261129.5452`.
+  The installed server is `0.1.15-nightly.20261207.5864`. Stable 0.1.14 adds MCP
+  servers and skills per thread and tools that set them for one project
+  ([#45175](https://github.com/pingdotgg/t3code/pull/45175),
+  [#45362](https://github.com/pingdotgg/t3code/pull/45362)); they change nothing
+  in the comparison below.
 - **Messaging (documented from nightly source).** `t3_thread_send` reaches any thread in the
   environment with `auto` (start an idle thread, steer an active turn, or queue
   behind it), `queue`, `steer` or `restart`, and repeats safely with the same
