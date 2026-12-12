@@ -173,6 +173,43 @@ test("a retried wait gets a lost hint again, and a restarted server does not re-
   }
 });
 
+test("a refused wait that predates an end report can deliver without restoring presence", async () => {
+  const session = "late-wait";
+  await call("register_agent", {
+    project_key: P,
+    name: "AmberLake",
+    program: "codex",
+    model: "m",
+    task_description: `[codex:${session}]`,
+  });
+  let eligible = false;
+  const waiters = createWaiters(db, 60_000, () => eligible);
+  const first = waiters.wait(session, 5000);
+  expect(waiters.waiting().has(session)).toBe(false);
+  await call("release_file_reservations", {
+    project_key: P,
+    agent_name: "AmberLake",
+    session_ended: true,
+    session_id: session,
+  });
+  waiters.endWaits([session]);
+  eligible = true;
+  await send("AmberLake");
+  waiters.notify();
+  expect(await first).toMatchObject({ hint: "Swarmail: run swarmail inbox --session." });
+  const ended = db.query(
+    "SELECT 1 FROM agents WHERE session_id = ? AND session_ended_ts IS NOT NULL",
+  );
+  expect(ended.get(session)).not.toBeNull();
+  const stop = new AbortController();
+  const next = waiters.wait(session, 5000, stop.signal);
+  expect(ended.get(session)).toBeNull();
+  expect(waiters.waiting().has(session)).toBe(true);
+  stop.abort();
+  expect(await next).toBeNull();
+  expect(waiters.waiting().has(session)).toBe(false);
+});
+
 test("a newer wait for the same session ends the older one", async () => {
   const first = wait("s-1", 30);
   await Bun.sleep(100);
