@@ -230,6 +230,10 @@ export const projectOut = (p: Project) => ({
   created_at: iso(p.created_at),
 });
 
+// Prefer the thread when both sides have one. Otherwise match the host session.
+const SESSION_MATCH = `((?3 IS NOT NULL AND a.t3_thread = ?3)
+  OR ((?3 IS NULL OR a.t3_thread IS NULL) AND a.host = ?1 AND a.session_id = ?2))`;
+
 const queries = (db: Database) => ({
   insertProject: db.query<Project, [string, string, number]>(
     "INSERT INTO projects (slug, human_key, created_at) VALUES (?, ?, ?) RETURNING *",
@@ -683,12 +687,25 @@ export class MailStore {
     return a.include_bodies ? "m.body_md" : "NULL AS body_md";
   }
 
+  private markPageRead(rows: Row[], now: number) {
+    const mark = this.db.query(
+      "UPDATE message_recipients SET read_ts = ? WHERE message_id = ? AND agent_id = ? AND withdrawn_ts IS NULL AND read_ts IS NULL",
+    );
+    for (const row of rows) {
+      if (row.read_ts == null) {
+        mark.run(now, row.id, row.recipient_id);
+        row.read_ts = now;
+      }
+    }
+    reconcileNotices(this.db);
+  }
+
   inbox(p: Project, who: Agent, a: Args, markRead: boolean) {
     const now = nowUs();
     const rows = this.db
       .query<Row, any[]>(
         `SELECT m.id, m.project_id, m.sender_id, m.thread_id, m.topic, m.subject, m.importance, m.notification_policy, m.revision, m.ack_required,
-              s.name AS "from", s.t3_thread AS sender_t3_thread, m.sender_location, m.created_ts, r.read_ts, r.ack_ts, r.kind, ${this.bodyColumn(a)}
+              s.name AS "from", s.t3_thread AS sender_t3_thread, m.sender_location, m.created_ts, r.agent_id AS recipient_id, r.read_ts, r.ack_ts, r.kind, ${this.bodyColumn(a)}
        FROM message_recipients r JOIN messages m ON m.id = r.message_id JOIN agents s ON s.id = m.sender_id
        WHERE r.agent_id = ?1 AND r.withdrawn_ts IS NULL AND (?2 = 0 OR r.read_ts IS NULL) AND (?3 = 0 OR m.importance IN ('high', 'urgent'))
          AND r.created_ts > ?4 AND (?5 IS NULL OR m.topic = ?5)
@@ -706,16 +723,16 @@ export class MailStore {
         pageLimit(a.limit, "limit", 20),
       );
     if (markRead) {
-      const mark = this.db.query(
-        "UPDATE message_recipients SET read_ts = ? WHERE message_id = ? AND agent_id = ? AND withdrawn_ts IS NULL AND read_ts IS NULL",
-      );
-      for (const r of rows.filter((row) => row.read_ts == null)) {
-        mark.run(now, r.id, who.id);
-        r.read_ts = now;
-      }
-      reconcileNotices(this.db);
+      this.markPageRead(rows, now);
     }
-    return rows.map((m) => inboxOut(m, !!a.include_bodies));
+    return rows.map((m) => ({
+      ...inboxOut(m, !!a.include_bodies),
+      project_id: m.project_id,
+      sender_id: m.sender_id,
+      topic: m.topic,
+      sender_location: m.sender_location ? JSON.parse(m.sender_location) : null,
+      kind: m.kind,
+    }));
   }
 
   /** One bounded page across exact session registrations, including idle-retired agents. */
@@ -740,43 +757,29 @@ export class MailStore {
       FROM agents a JOIN projects p ON p.id = a.project_id
       JOIN message_recipients r ON r.agent_id = a.id
       JOIN messages m ON m.id = r.message_id JOIN agents s ON s.id = m.sender_id
-      WHERE ((?3 IS NOT NULL AND a.t3_thread IS NOT NULL AND a.t3_thread = ?3)
-        OR ((?3 IS NULL OR a.t3_thread IS NULL) AND a.host = ?1 AND a.session_id = ?2))
+      WHERE ${SESSION_MATCH}
         AND r.withdrawn_ts IS NULL AND (?4 = 0 OR r.read_ts IS NULL)
       ORDER BY r.created_ts DESC, r.message_id DESC, r.agent_id DESC LIMIT ?5
     `)
       .all(host, session, thread, (a.unread_only ?? true) ? 1 : 0, pageLimit(a.limit, "limit", 20));
-    const mark = this.db.query(
-      "UPDATE message_recipients SET read_ts = ? WHERE message_id = ? AND agent_id = ? AND withdrawn_ts IS NULL AND read_ts IS NULL",
-    );
     const touched = new Set<number>();
     for (const row of rows) {
       if (!touched.has(row.recipient_id)) {
         this.q.touch.run(now, row.recipient_id);
         touched.add(row.recipient_id);
       }
-      if ((a.mark_read ?? true) && row.read_ts == null) {
-        mark.run(now, row.id, row.recipient_id);
-        row.read_ts = now;
-      }
     }
     if (a.mark_read ?? true) {
-      reconcileNotices(this.db);
+      this.markPageRead(rows, now);
     }
+    // Even an empty page shows the session is back after SessionEnd.
+    this.db.run(`UPDATE agents AS a SET session_ended_ts = NULL WHERE ${SESSION_MATCH}`, [
+      host,
+      session,
+      thread,
+    ]);
     return rows.map((row) => ({
-      id: row.id,
-      thread_id: row.thread_id,
-      subject: row.subject,
-      importance: row.importance,
-      notification_policy: row.notification_policy,
-      revision: row.revision,
-      ack_required: !!row.ack_required,
-      from: row.from,
-      sender_t3_thread: row.sender_t3_thread ?? null,
-      created_ts: iso(row.created_ts),
-      ...(row.read_ts != null && { read_ts: iso(row.read_ts) }),
-      ...(row.ack_ts != null && { ack_ts: iso(row.ack_ts) }),
-      ...(a.include_bodies && { body_md: row.body_md }),
+      ...inboxOut(row, !!a.include_bodies),
       project_key: row.project_key,
       agent_name: row.agent_name,
     }));
