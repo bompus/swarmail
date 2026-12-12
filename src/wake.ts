@@ -207,13 +207,14 @@ export function createWaiters(
   eligible = (session: string) => sessionEligible(db, session),
 ) {
   const { cursor, pending } = pendingMail(db, eligible);
-  const waiting = new Map<string, (value: null | false) => void>();
-  const waitingSince = new Map<string, number>();
-  // Open waits whose session ID the last check found to name no single registration: not presence.
-  const refused = new Set<string>();
-  // Open waits that were still open when their session reported its end: they are never presence.
-  const endedWaits = new Set<string>();
-  const checks = new Map<string, () => void>();
+  interface Waiter {
+    done: (value: WakeOffer | null | false) => void;
+    check: () => void;
+    since?: number;
+    refused: boolean;
+    ended: boolean;
+  }
+  const waiting = new Map<string, Waiter>();
   let scheduled = false;
 
   /** Resolves with a hint once mail arrives, null on timeout or abort, or false when a newer wait for the same session replaces it. */
@@ -225,39 +226,34 @@ export function createWaiters(
   ): Promise<WakeOffer | null | false> {
     cursor.validate(session, after);
     let started = false;
-    waiting.get(session)?.(false);
+    waiting.get(session)?.done(false);
     return new Promise((resolve) => {
       const done = (value: WakeOffer | null | false) => {
         clearInterval(timer);
         clearTimeout(timeout);
         signal?.removeEventListener("abort", stop);
-        if (waiting.get(session) === done) {
+        if (waiting.get(session) === waiter) {
           waiting.delete(session);
-          waitingSince.delete(session);
-          refused.delete(session);
-          endedWaits.delete(session);
-          checks.delete(session);
         }
         resolve(value);
       };
       const stop = () => done(null);
       const check = () => {
-        if (!eligible(session)) {
-          refused.add(session);
+        waiter.refused = !eligible(session);
+        if (waiter.refused) {
           return;
         }
-        refused.delete(session);
         if (!started) {
           cursor.begin(session, retry, after);
           started = true;
           // A session that waits again after an end report is back, and the report stays cleared when the wait
           // closes. Only a wait the server honors counts: one cancelled or refused as ambiguous never started.
-          if (!endedWaits.has(session)) {
+          if (!waiter.ended) {
             db.run(
               "UPDATE agents SET session_ended_ts = NULL WHERE session_id = ?1 OR t3_thread = ?1",
               [session],
             );
-            waitingSince.set(session, nowUs());
+            waiter.since = nowUs();
           }
         }
         const hint = pending.immediate(session);
@@ -265,11 +261,11 @@ export function createWaiters(
           done(hint);
         }
       };
+      const waiter: Waiter = { done, check, refused: false, ended: false };
       const timer = setInterval(check, pollMs);
       const timeout = setTimeout(stop, timeoutMs);
       signal?.addEventListener("abort", stop);
-      waiting.set(session, done);
-      checks.set(session, check);
+      waiting.set(session, waiter);
       if (signal?.aborted) {
         stop();
       } else {
@@ -280,14 +276,14 @@ export function createWaiters(
 
   /** Checks every waiting session once, after the current request's response has gone out. */
   function notify(): void {
-    if (scheduled || !checks.size) {
+    if (scheduled || !waiting.size) {
       return;
     }
     scheduled = true;
     setTimeout(() => {
       scheduled = false;
-      for (const check of [...checks.values()]) {
-        check();
+      for (const waiter of [...waiting.values()]) {
+        waiter.check();
       }
     }, 0);
   }
@@ -296,13 +292,21 @@ export function createWaiters(
     wait,
     notify,
     peek: mailboxSnapshot(db),
-    waiting: () => new Map([...waitingSince].filter(([session]) => !refused.has(session))),
+    waiting: () => {
+      const present = new Map<string, number>();
+      for (const [session, waiter] of waiting) {
+        if (waiter.since !== undefined && !waiter.refused && !waiter.ended) {
+          present.set(session, waiter.since);
+        }
+      }
+      return present;
+    },
     /** Stops counting these sessions' open waits as presence: the session they belonged to has ended. */
     endWaits: (sessions: string[]) => {
       for (const session of sessions) {
-        waitingSince.delete(session);
-        if (waiting.has(session)) {
-          endedWaits.add(session);
+        const waiter = waiting.get(session);
+        if (waiter) {
+          waiter.ended = true;
         }
       }
     },
