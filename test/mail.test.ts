@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../src/server.ts";
-import { mail } from "../src/mail.ts";
+import { call, mail } from "../src/mail.ts";
 import { unreadQueues } from "../src/who.ts";
 import { strayRequest } from "./fixtures/stray-request.ts";
 
@@ -91,6 +91,43 @@ test("send and inbox act as the session's agent in the current repository", asyn
     log.mockClear();
     await inbox();
     expect(log.mock.calls[0]![0]).toBe("BlueRiver: no unread messages");
+  } finally {
+    log.mockRestore();
+    err.mockRestore();
+  }
+});
+
+test("ordinary sends replay only with the same key and arguments", async () => {
+  for (const name of ["AmberLake", "TealHill"]) {
+    await call(env, "register_agent", { project_key: repo, program: "x", model: "x", name });
+  }
+  const log = spyOn(console, "log").mockImplementation(() => {});
+  const err = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const send = (body: string, ...flags: string[]) =>
+      mail(
+        ["send", "TealHill", "Retry", "--as", "AmberLake", "--json", ...flags],
+        async () => body,
+        env,
+        repo,
+      );
+    const result = () => JSON.parse(log.mock.calls.at(-1)![0]);
+    const key = ["--idempotency-key", "once"];
+    expect(await send("same", ...key)).toBe(0);
+    const first = result().id;
+    expect(await send("same", ...key)).toBe(0);
+    expect(result()).toMatchObject({ id: first, idempotent_replay: true });
+    expect(await send("changed", ...key)).toBe(1);
+    expect(err.mock.calls.at(-1)![0]).toContain("already used with different arguments");
+    expect(await send("same")).toBe(0);
+    const second = result().id;
+    expect(await send("same")).toBe(0);
+    expect(new Set([first, second, result().id]).size).toBe(3);
+    expect(unreadQueues(join(dir, "mail.sqlite3"), repo).get("TealHill")?.unread).toBe(3);
+    for (const value of ["", "--json"]) {
+      expect(await send("same", "--idempotency-key", value)).toBe(1);
+      expect(err.mock.calls.at(-1)![0]).toContain("--idempotency-key");
+    }
   } finally {
     log.mockRestore();
     err.mockRestore();
@@ -230,6 +267,7 @@ test("--help prints usage and sends nothing; an unreachable server names the rem
       expect(r.stdout).toContain(`swarmail ${args[0]}`);
       expect(r.stdout.trim().split("\n")).toHaveLength(args[0] === "send" ? 4 : 1);
       if (args[0] === "send") {
+        expect(r.stdout).toContain("[--idempotency-key KEY]");
         expect(r.stdout).toContain("--resource-notice --idempotency-key KEY");
         expect(r.stdout).toContain("JSON stdin: resource_id, phase_id, state");
       }
