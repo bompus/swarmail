@@ -1,7 +1,7 @@
 // `swarmail inbox` and `swarmail send`: mail from a shell, as this session's agent in the current repository.
 //   swarmail inbox [--all] [--peek] [--limit N] [--json] [--as NAME]   unread messages (--all: read ones too), marked
 //                                                        read unless --peek; --json prints the fetch_inbox array, newest first
-//   swarmail send <to[,to...]> <subject> [body] [--as NAME]    body from stdin when omitted
+//   swarmail send <to[,to...]> <subject> [body] [--as NAME] [--idempotency-key KEY]    body from stdin when omitted
 //   swarmail ping <agent> [--timeout S] [--as NAME]            observe a wake-hook pong, not model liveness or future delivery (wake.ts)
 //   swarmail search <words...> [--limit N] [--cursor CURSOR] [--json | --json-page]  project mail matching every word, best match first
 //   swarmail thread <id> [--limit N] [--json]                   a thread's messages, oldest first; needs no sender name
@@ -215,6 +215,7 @@ export async function mail(
       return await mutate(env, project, agent, { command, positional, opts });
     }
     const [to, subject, body] = positional;
+    const key = opts["idempotency-key"];
     let resourceArgs: Record<string, unknown> | undefined;
     if (opts["resource-notice"] !== undefined) {
       if (
@@ -222,8 +223,8 @@ export async function mail(
         Object.keys(opts).some(
           (key) => !["resource-notice", "idempotency-key", "as", "json"].includes(key),
         ) ||
-        typeof opts["idempotency-key"] !== "string" ||
-        opts["idempotency-key"].startsWith("--")
+        typeof key !== "string" ||
+        key.startsWith("--")
       ) {
         throw new Error(
           "resource notices require one recipient, JSON stdin and --idempotency-key; text and delivery options cannot be combined",
@@ -233,14 +234,23 @@ export async function mail(
         project_key: project,
         sender_name: agent,
         to: to!.split(","),
-        idempotency_key: opts["idempotency-key"],
+        idempotency_key: key,
         resource_notice: JSON.parse(await stdin()),
       };
       compileResourceNotice(resourceArgs);
     }
     if (!resourceArgs && (!to || !subject)) {
-      console.error("usage: swarmail send <to[,to...]> <subject> [body] [--as NAME]");
+      console.error(
+        "usage: swarmail send <to[,to...]> <subject> [body] [--as NAME] [--idempotency-key KEY]",
+      );
       return 64;
+    }
+    if (
+      !resourceArgs &&
+      key !== undefined &&
+      (typeof key !== "string" || !key.trim() || key.startsWith("--"))
+    ) {
+      throw new Error("--idempotency-key requires a nonempty key");
     }
     const sent = await call(
       env,
@@ -251,6 +261,7 @@ export async function mail(
         to: to!.split(","),
         subject,
         body_md: body ?? (await stdin()),
+        idempotency_key: key,
         ...(opts["delivery-policy"] !== undefined && { delivery_policy: opts["delivery-policy"] }),
         ...(opts["notification-policy"] !== undefined && {
           notification_policy: opts["notification-policy"],
