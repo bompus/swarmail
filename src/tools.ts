@@ -615,18 +615,7 @@ export const TOOLS: Tool[] = [
       mark_read: prop("boolean", "Default true. False previews without marking receipts read."),
     },
     required: ["host", "session_id"],
-    run: (s, a, info) => {
-      const rows = s.sessionInbox(a);
-      // Reading its own inbox, even an empty one, shows the session is back after a SessionEnd.
-      // The agents sessionInbox reads for: the thread's when given, else the host's session.
-      info.db.run(
-        `UPDATE agents SET session_ended_ts = NULL
-         WHERE (?3 IS NOT NULL AND t3_thread IS NOT NULL AND t3_thread = ?3)
-            OR ((?3 IS NULL OR t3_thread IS NULL) AND host = ?1 AND session_id = ?2)`,
-        [a.host, a.session_id, a.t3_thread ?? null],
-      );
-      return rows;
-    },
+    run: (s, a) => s.sessionInbox(a),
   },
   {
     name: "mark_message_read",

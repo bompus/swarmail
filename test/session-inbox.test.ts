@@ -64,6 +64,37 @@ function fixture() {
   return { db, env, invoke, register, send, inbox };
 }
 
+test("project and session inboxes share first read time and keep acknowledgement separate", async () => {
+  const f = fixture();
+  const project_key = "/fixture/a";
+  const agent_name = "BlueLake";
+  await f.register(project_key, agent_name, "[codex:current]");
+  const message = await f.send(project_key, [agent_name]);
+  const project = (mark_read: boolean) =>
+    f.invoke("fetch_inbox", { project_key, agent_name, mark_read });
+  const [preview] = await project(false);
+  expect(preview).not.toHaveProperty("read_ts");
+  expect(preview).not.toHaveProperty("body_md");
+  const [read] = await f.inbox();
+  expect(read).toMatchObject({
+    id: message.id,
+    body_md: "message body",
+    read_ts: expect.any(String),
+  });
+  expect(read).not.toHaveProperty("ack_ts");
+  expect(await project(true)).toEqual([{ ...preview, read_ts: read.read_ts }]);
+  expect(await f.inbox()).toEqual([]);
+  const ack = await f.invoke("acknowledge_message", {
+    project_key,
+    agent_name,
+    message_id: message.id,
+  });
+  expect(await f.inbox({ unread_only: false })).toEqual([{ ...read, ack_ts: ack.acknowledged_at }]);
+  expect(await project(true)).toEqual([
+    { ...preview, read_ts: read.read_ts, ack_ts: ack.acknowledged_at },
+  ]);
+});
+
 test("session inbox drains pages across projects without reading unrelated receipts", async () => {
   const f = fixture();
   await f.register("/fixture/a", "BlueLake", "[codex:current]");
