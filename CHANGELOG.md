@@ -4,8 +4,9 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ## Unreleased
 
-- `swarmail send` now forwards `--idempotency-key KEY` for text messages. While the server retains the key, repeating the same send returns the original message and changing the arguments fails. Without a key, each send creates a new message.
+## 0.11.1 - 2026-12-13
 
+- `swarmail send` now forwards `--idempotency-key KEY` for text messages. While the server retains the key, repeating the same send as the same agent returns the original result, and reusing that key as the same agent with different message arguments fails. Without a key, each send creates a new message.
 - The register hook no longer reads `--no-session-persistence` as a sign of a one-shot run. `-p` and `--print` still do, and Claude Code accepts that flag only together with them. This undoes that part of the 0.9.1 change.
 
 ## 0.11.0 - 2026-11-11
