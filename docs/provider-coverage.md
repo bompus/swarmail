@@ -3,7 +3,7 @@
 What each agent host already provides for sessions that talk to each other,
 where swarmail adds to it, and where the host's own feature is enough. Checked
 on 2026-10-11 against the versions in the table below, except T3 Code, checked
-on 2026-12-07. Hosts change quickly, so
+on 2026-12-14. Hosts change quickly, so
 recheck a limit before you depend on it.
 
 "Independent sessions" means sessions you started yourself, in separate
@@ -32,7 +32,7 @@ version show none. A test did not prove the absence.
 | Antigravity (agy 1.3.3)           | Yes, tested: `send_message` reaches a separate process | No for an idle interactive session, tested: delivered at next turn      | Context before each model call, and a continue at `Stop`                            |
 | OpenCode 2.0.26                   | No. A client can prompt a session through the HTTP API | Yes, through the prompt API (experimental)                              | An opt-in bridge on the prompt API. Without it, mail is seen at the next inbox read |
 | Grok Build 1.0.50                 | No                                                     | Only in a session hosted by a leader, through an undocumented extension | An opt-in bridge on that extension. Without it, mail is seen at the next inbox read |
-| T3 Code (0.1.14, docs 2026-12-07) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
+| T3 Code (0.1.16, docs 2026-12-14) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
 
 swarmail delivers through each host's own entry point. It does not replace the
 host's messaging. Its notice is one line telling the session to read its inbox.
@@ -315,23 +315,24 @@ All statements here are documented. None were tested.
 
 ## T3 Code
 
-- **Versions read (documented; 2026-12-07).** The release notes of stable
+- **Versions read (documented; 2026-12-14).** The release notes of stable
   [0.1.3](https://github.com/pingdotgg/t3code/releases/tag/v0.1.3) through
-  [0.1.14](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14) (published
-  2026-10-27 to 2026-12-05) and the documents named under Tracking T3 Code, read at
-  the v0.1.14 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
+  [0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16) (published
+  2026-10-27 to 2026-12-12) and the documents named under Tracking T3 Code, read at
+  the v0.1.16 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
   thread links are in stable 0.1.4; they were first in
   [nightly `v0.1.4-nightly.20261027.3796`](https://github.com/pingdotgg/t3code/releases/tag/v0.1.4-nightly.20261027.3796).
   The evidence is merged source and documentation, not a running-client test.
-  The installed server is `0.1.15-nightly.20261207.5864`. Stable 0.1.14 adds MCP
+  The installed server is `0.1.16`. Stable 0.1.14 adds MCP
   servers and skills per thread and tools that set them for one project
   ([#45175](https://github.com/pingdotgg/t3code/pull/45175),
   [#45362](https://github.com/pingdotgg/t3code/pull/45362)); they change nothing
   in the comparison below.
-- **Messaging (documented from nightly source).** `t3_thread_send` reaches any thread in the
+- **Messaging (documented from release notes and docs).** `t3_thread_send` reaches any thread in the
   environment with `auto` (start an idle thread, steer an active turn, or queue
-  behind it), `queue`, `steer` or `restart`, and repeats safely with the same
-  `clientRequestId`. The target's runtime and interaction modes may not be
+  behind it), `queue`, `steer` or `restart`, repeats safely with the same
+  `clientRequestId`, and refuses to steer into a running turn blocked on a
+  question ([#52085](https://github.com/pingdotgg/t3code/pull/52085)). The target's runtime and interaction modes may not be
   broader than the caller's, and a thread caller must be in a live run.
   `t3_thread_read` and `t3_thread_wait` read or wait on other threads, and
   `t3_thread_list` (filters for status, title, settled and snoozed threads) and
@@ -343,7 +344,8 @@ All statements here are documented. None were tested.
   task can run in one thread and start a fresh session each run),
   `watch_pull_request` and per-thread pull request links. Outside agents that
   support OAuth, such as Claude Code and Codex in a terminal, can use these tools
-  through an MCP sign-in that lasts 30 days. Tools that act as a thread, such as
+  through an MCP sign-in that lasts 30 days, and can force-stop stuck runs with
+  `t3_thread_force_stop` ([#50935](https://github.com/pingdotgg/t3code/pull/50935)). Tools that act as a thread, such as
   `delegate_task` and `create_threads`, return an error to an outside agent: it
   starts a thread with `t3_thread_launch` and follows it with `t3_thread_wait` or
   `t3_thread_read`. Read only is the default, and Supervised or above can message
@@ -357,10 +359,12 @@ All statements here are documented. None were tested.
   [fa31b66b](https://github.com/pingdotgg/t3code/commit/fa31b66b) (2026-11-01,
   stable 0.1.7, [#28604](https://github.com/pingdotgg/t3code/pull/28604)). Agents
   that run through the ACP layer get it in stable 0.1.8
-  ([#30361](https://github.com/pingdotgg/t3code/pull/30361)), and shells in the
+  ([#30361](https://github.com/pingdotgg/t3code/pull/30361)), shells in the
   integrated terminal and Codex stdio MCP servers in stable 0.1.11
   ([#35006](https://github.com/pingdotgg/t3code/pull/35006),
-  [#39414](https://github.com/pingdotgg/t3code/pull/39414)); these three come from
+  [#39414](https://github.com/pingdotgg/t3code/pull/39414)), and Codex preserves
+  it for project-configured MCP servers in stable 0.1.16
+  ([#52884](https://github.com/pingdotgg/t3code/pull/52884)); these come from
   release notes and pull request text, not from a run.
   A Claude process that such a session starts inherits it too (a one-shot
   `claude -p` run's hook saw its parent's value), so it names the thread that
@@ -373,7 +377,7 @@ All statements here are documented. None were tested.
   Older `t3-thread://v1/<threadId>` links still resolve, in the message's
   environment and then by a unique match in another enabled environment.
   swarmail's guidance and inbox still write v1 links.
-- **Linked machines (documented; nightly; Labs beta, off by default).** Thread and project
+- **Linked machines (documented).** Thread and project
   tools accept `environmentId` to forward calls to a linked T3 environment,
   including messaging, reads and launches
   ([#16684](https://github.com/pingdotgg/t3code/pull/16684)).
@@ -384,19 +388,24 @@ All statements here are documented. None were tested.
   machine and access and approves it in T3
   ([#17129](https://github.com/pingdotgg/t3code/pull/17129)).
   Machine `@` mentions carry the selected environment's identity to the agent.
-  Linked environments and machine mentions are behind **Settings → Labs → Beta**,
-  disabled by default; enable linked environments on both machines before new
-  work can cross the link
-  ([#17130](https://github.com/pingdotgg/t3code/pull/17130),
-  [remote-access documentation at that merge](https://github.com/pingdotgg/t3code/blob/5e9d56416f6b395095c772c597e79cd5f94e3052/docs/user/remote-access.md#link-another-environment)).
+  Linked environments graduated out of Labs and are always on from stable 0.1.16
+  ([#52140](https://github.com/pingdotgg/t3code/pull/52140),
+  [remote-access documentation at v0.1.16](https://github.com/pingdotgg/t3code/blob/v0.1.16/docs/user/remote-access.md#link-another-environment));
+  older versions still require enabling **Settings → Labs → Linked
+  environments** before new work can cross the link.
   Calls remain bounded by the caller's modes and the link's access. This covers
   T3-to-T3 communication across machines, not delivery to a standalone terminal
   agent.
-- **Terminal commands (in stable 0.1.2; `--help` read on
-  `0.1.3-nightly.20261024.3604`, not run).** `t3 thread start`, `send`,
-  `show` and `list` use a local MCP client. `send` uses queue mode, so it does
-  not replace the bridge's active steering. `start` and `send` support `--wait`;
-  a failed run exits 1 and a run needing a human answer exits 2.
+- **Terminal commands (documented; `--help` read on
+  `0.1.3-nightly.20261024.3604` and `outside-agents.md` at `v0.1.16`, not run).**
+  `t3 thread start`, `send`, `show`, `configure` and `list` use a local MCP
+  client. `send` uses queue mode for ordinary turns, so it does not replace the
+  bridge's active steering; from stable 0.1.16 it answers a pending question
+  instead of queuing a new turn behind it, and `list` marks waiting threads as
+  `needs input` ([#52288](https://github.com/pingdotgg/t3code/pull/52288),
+  [#52437](https://github.com/pingdotgg/t3code/pull/52437)). `start` and `send`
+  support `--wait`; a failed run exits 1 and a run needing a human answer
+  exits 2.
 - **Pull request lookup (nightly source, not run).** The
   `pullRequestsLinkedThreads` RPC returns linked thread IDs, project IDs,
   titles and archive times, excluding dismissed links and deleted threads.
@@ -429,8 +438,7 @@ All statements here are documented. None were tested.
   `claude` and `agy` are renamed), so a tag such as `muse:<session id>` or
   `pi:<session id>` would match those drivers.
 - **Direction.** swarmail prefers T3 Code's own messaging, delegated tasks and
-  queue between T3 threads, including across linked machines when the beta is
-  enabled. Its remaining ground is standalone agents across hosts, searchable
+  queue between T3 threads, including across linked machines. Its remaining ground is standalone agents across hosts, searchable
   mail and file reservations. It keeps a T3-specific part only for something T3
   Code does not provide. Where there is a gap, the choice can be to leave it
   open instead of bridging it, so that swarmail does not compete with T3
