@@ -19,8 +19,8 @@
     "@types/bun": "1.4.5",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "tsrs": "7.1.0-rc.2",
-    "typebox": "1.4.8",
+    "tsrs": "7.1.0-rc.3",
+    "typebox": "1.4.9",
     "typescript": "7.1.0-beta"
   },
   "engines": {
