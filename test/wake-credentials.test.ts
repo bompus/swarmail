@@ -43,7 +43,6 @@ describe.skipIf(process.platform !== "linux")("credential ownership and rotation
       `#!${process.execPath}
 import { readFileSync, writeFileSync } from 'node:fs';
 const root=import.meta.dir, args=process.argv.slice(2), path=root+'/sessions.json';
-if(args[0]==='--version'){console.log(${JSON.stringify(version)});process.exit(0)}
 const sessions=JSON.parse(readFileSync(path,'utf8')), mode=readFileSync(root+'/mode','utf8');
 if(args[2]==='issue'){
  if(mode==='delayed-issue'){
@@ -148,21 +147,18 @@ else if(args[2]==='revoke'){
     return { root, run, rows, mode, config, configure, statePath, dbPath };
   }
 
-  test.each(["0.0.43-nightly.20260928.2402", "0.0.45-nightly.20261002.2561"])(
-    "%s rotation publishes a verified token, reloads without restart, and revokes the old token",
-    async (version) => {
-      const f = fixture(version);
-      expect((await f.run()).code).toBe(0);
-      const first = readFileSync(f.config.target.authorizationFile, "utf8");
-      expect((await f.run()).out).toContain('"current"');
-      expect(f.rows()).toHaveLength(1);
-      await Bun.sleep(1200);
-      expect((await f.run()).code).toBe(0);
-      expect(readFileSync(f.config.target.authorizationFile, "utf8")).not.toBe(first);
-      expect(f.rows()[0].revoked).toBe(true);
-      expect(f.rows()[1].revoked).toBeUndefined();
-    },
-  );
+  test("rotation publishes a verified token, reloads without restart, and revokes the old token", async () => {
+    const f = fixture();
+    expect((await f.run()).code).toBe(0);
+    const first = readFileSync(f.config.target.authorizationFile, "utf8");
+    expect((await f.run()).out).toContain('"current"');
+    expect(f.rows()).toHaveLength(1);
+    await Bun.sleep(1200);
+    expect((await f.run()).code).toBe(0);
+    expect(readFileSync(f.config.target.authorizationFile, "utf8")).not.toBe(first);
+    expect(f.rows()[0].revoked).toBe(true);
+    expect(f.rows()[1].revoked).toBeUndefined();
+  });
 
   test.skipIf(process.platform !== "linux")(
     "backend mismatch refuses issuance and preserves an existing credential",

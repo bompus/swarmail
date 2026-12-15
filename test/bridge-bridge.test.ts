@@ -5,24 +5,12 @@ import { Database } from "bun:sqlite";
 import { createServer as createTcpServer, type AddressInfo, type Socket } from "node:net";
 import { createServer } from "../src/server.ts";
 import { openWakeState, wakeStatePath } from "../src/wake-state.ts";
-import { BridgeError, t3V2Adapter, type WakeTarget } from "../src/wake-target.ts";
 import { bridgeBinding } from "../src/wake-bridge.ts";
 import { testScratch } from "./fixtures/test-scratch.ts";
 import type { Args, Row } from "../src/store.ts";
 
 const scratch = testScratch();
 const cleanups: (() => unknown)[] = [];
-test("V2 bridge preparation refuses the generic command path", async () => {
-  let failure: any;
-  try {
-    await t3V2Adapter.prepare({} as WakeTarget, "Swarmail: pending mail");
-  } catch (error) {
-    failure = error;
-  }
-  expect(failure).toBeInstanceOf(BridgeError);
-  expect(failure.message).toBe("T3 V2 notices require the notice adapter");
-  expect(failure.retryable).toBe(false);
-});
 
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) {

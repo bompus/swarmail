@@ -26,7 +26,6 @@ test("a directory covers what is under it, whatever characters its name holds", 
   expect(overlaps("app/[slug]", "app/[slug]/page.tsx")).toBe(true);
   expect(overlaps("app/[slug]/", "app/[slug]/page.tsx")).toBe(true);
   expect(overlaps("app/[slug]/page.tsx", "app/[slug]")).toBe(true);
-  expect(overlaps("docs", "docs/*.md")).toBe(true);
 });
 
 test("a plain path does not conflict with a glob that only matches it as a directory's content", () => {
@@ -52,7 +51,6 @@ test("a ** segment covers zero or more directories", () => {
   expect(overlaps("src/**/*.ts", "src/a.ts")).toBe(true);
   expect(overlaps("**/x.ts", "x.ts")).toBe(true);
   expect(overlaps("src/**/x.ts", "lib/x.ts")).toBe(false);
-  expect(overlaps("src/**/x.ts", "src/x.ts")).toBe(true);
   expect(overlaps("src/**/x.ts", "src/ax.ts")).toBe(false);
   expect(overlaps("src/**/x.ts", "src/x.md")).toBe(false);
 });

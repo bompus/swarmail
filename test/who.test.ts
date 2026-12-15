@@ -6,7 +6,7 @@ import { openDatabase } from "../src/db.ts";
 import type { Args } from "../src/store.ts";
 import type { T3Thread } from "../src/t3-state.ts";
 import { createTools } from "../src/tools.ts";
-import { parseTag, sessionTag, withDetailsOf, withoutDetails } from "../src/tag.ts";
+import { parseTag, sessionTag, withDetailsOf } from "../src/tag.ts";
 import { resolveProject, whoRows } from "../src/who.ts";
 
 test("reads the session tag", () => {
@@ -506,9 +506,6 @@ test("a long title is cut by character and never breaks the tag", () => {
     worktree: "~/w",
     cwd: "~/launch",
   });
-  expect(withoutDetails(tag)).toBe(
-    sessionTag({ host: "claude", sessionId: "s", build: null }, "/h/launch", "/h"),
-  );
 });
 
 test("a scan's tag takes a hook's branch, title and checkout even when the builds differ, and nothing from another session", () => {

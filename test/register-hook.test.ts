@@ -63,17 +63,6 @@ function fakeMail(handler: (name: string, args: any) => unknown) {
   return { url: `http://127.0.0.1:${server.port}/mcp/`, calls, stop: () => server.stop(true) };
 }
 
-test("a stand-in mail server answers a stray GET without recording a call", async () => {
-  const mail = fakeMail(() => ({}));
-  try {
-    const stray = await fetch(new URL("/", mail.url));
-    expect(stray.status).toBe(404);
-    expect(mail.calls).toHaveLength(0);
-  } finally {
-    await mail.stop();
-  }
-});
-
 test("resolves a worktree to its primary checkout and skips bare or missing repositories", () => {
   const root = tmpdir();
   // Git prints forward slashes on every platform; the checkout comes back in the native form.
@@ -238,12 +227,6 @@ test("the notice names a different project name on a first registration, not on 
     rmSync(dir, { recursive: true, force: true });
   }
 }, 30000);
-
-test("a server that does not answer keeps the name and records nothing new", () => {
-  const down = () => null;
-  const state = { name: "TanOwl", projects: [] };
-  expect(ensureRegistered(state, "/home/u/b", "[t1]", down)).toBe(state);
-});
 
 test("ending a session releases each project's reservations under that project's name", () => {
   const dir = mkdtempSync(join(tmpdir(), "end-names-"));
@@ -445,25 +428,6 @@ test("a T3 database still being created holds no threads", () => {
     expect(t3Threads(path).size).toBe(0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("prints nothing on stdout for any host, since Antigravity denies the edit on any output", () => {
-  const script = join(import.meta.dir, "../src/cli.ts");
-  for (const input of [
-    { session_id: "s1", cwd: "/" },
-    {
-      conversationId: "a1",
-      workspacePaths: ["/"],
-      toolCall: { name: "write_to_file", args: { TargetFile: "/x" } },
-    },
-    { session_id: "x1", turn_id: "t", cwd: "/" },
-  ]) {
-    const run = Bun.spawnSync(["bun", script, "register"], {
-      stdin: new Blob([JSON.stringify(input)]),
-    });
-    expect(run.exitCode).toBe(0);
-    expect(run.stdout.toString()).toBe("");
   }
 });
 

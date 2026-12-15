@@ -16,7 +16,7 @@ import {
   T3SessionRetry,
   T3SessionTransportUnavailable,
 } from "../src/wake-credentials.ts";
-import { followT3Backend, T3_RESTART_WAIT_MS } from "../src/wake-t3-backend.ts";
+import { followT3Backend } from "../src/wake-t3-backend.ts";
 import { verifyT3Backend } from "../src/wake-backend.ts";
 import { BridgeError } from "../src/wake-target.ts";
 import { testScratch } from "./fixtures/test-scratch.ts";
@@ -540,10 +540,6 @@ function quietWarnings() {
 const retrying = (what: string) =>
   new RegExp(`^T3 session check got ${what}; retrying \\(\\d+ s of \\d+ s\\)$`);
 
-linuxTest("the session check is retried for two minutes", () => {
-  expect(T3_RESTART_WAIT_MS).toBe(120_000);
-});
-
 linuxTest(
   "a T3 restart that answers 503 for less than the window is waited out, one logged poll at a time",
   async () => {
@@ -575,15 +571,15 @@ linuxTest("a T3 that answers 503 past the window fails with the original error",
   const before = f.snapshot();
   quietWarnings();
   const fetch = fetchMock(() => new Response("down", { status: 503 }));
-  // A controlled clock: the first failing poll starts the 150 ms window, the second is inside it, the third is past it.
-  let now = performance.now();
+  // A controlled clock: the first failing poll starts the default 2-minute window, the second is inside it, the third is past it.
+  let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   cleanup.push(() => clock.mockRestore());
-  const poll = followT3Backend(f.path, f, undefined, 150);
+  const poll = followT3Backend(f.path, f);
   expect(await poll()).toBeUndefined();
-  now += 100;
+  now += 119_999;
   expect(await poll()).toBeUndefined();
-  now += 100;
+  now += 1;
   const error = await failure(poll());
   expect(error).toBeInstanceOf(BridgeError);
   expect(error!.message).toBe("T3 session check failed; no credential issued");
