@@ -572,7 +572,7 @@ linuxTest("a T3 that answers 503 past the window fails with the original error",
   quietWarnings();
   const fetch = fetchMock(() => new Response("down", { status: 503 }));
   // A controlled clock: the first failing poll starts the default 2-minute window, the second is inside it, the third is past it.
-  let now = performance.now();
+  let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   cleanup.push(() => clock.mockRestore());
   const poll = followT3Backend(f.path, f);
