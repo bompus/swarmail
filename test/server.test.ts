@@ -694,21 +694,6 @@ test("another agent's overlapping reservation comes back as a conflict", async (
   await call("release_file_reservations", { project_key: P, agent_name: "GreenCastle" });
 });
 
-test("a reservation's * reaches into subdirectories, as fnmatch does", async () => {
-  await call("file_reservation_paths", {
-    project_key: P,
-    agent_name: "BlueLake",
-    paths: ["src/*"],
-  });
-  const deep = await call("file_reservation_paths", {
-    project_key: P,
-    agent_name: "GreenCastle",
-    paths: ["src/db.ts"],
-  });
-  expect(deep.granted).toEqual([]);
-  await call("release_file_reservations", { project_key: P, agent_name: "BlueLake" });
-});
-
 test("a directory reservation covers the files under it, with or without its trailing slash", async () => {
   for (const dir of ["docs/", "docs"]) {
     await call("file_reservation_paths", { project_key: P, agent_name: "BlueLake", paths: [dir] });

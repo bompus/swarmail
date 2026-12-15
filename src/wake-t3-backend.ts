@@ -24,7 +24,7 @@ const backendCheckBudgetMs = 5 * 60_000;
  * verified different identity never waits. Each poll verifies the T3 listener again, and the supervisor does its
  * other work between polls.
  */
-export const T3_RESTART_WAIT_MS = 2 * 60_000;
+const T3_RESTART_WAIT_MS = 2 * 60_000;
 
 /** Poll at the consumer's cadence until ready; only individual checks have a deadline. */
 export function followT3Backend(

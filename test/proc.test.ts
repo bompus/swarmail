@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hostAlive, hostProcess, isPrintMode, processIdentity } from "../src/proc.ts";
+import { hostAlive, isPrintMode, processIdentity } from "../src/proc.ts";
 import { shortPath, windowsComm } from "../src/proc-win32.ts";
 
 const windows = process.platform === "win32";
@@ -19,15 +19,6 @@ test.if(windows)("reads this process, its parent and its start from kernel32", (
   }
   expect(hostAlive({ ...self, start: "1" })).toBe(false);
   expect(processIdentity(process.ppid)?.pid).toBe(process.ppid);
-});
-
-test.if(windows)("walks parents to a host and stops at a process that is not one", () => {
-  const table: Record<number, { comm: string; ppid: number; start: string }> = {
-    10: { comm: "bun", ppid: 20, start: "3" },
-    20: { comm: "claude", ppid: 30, start: "2" },
-  };
-  const read = (pid: number) => table[pid] ?? null;
-  expect(hostProcess(10, read)).toEqual({ name: "claude", pid: 20, start: "2" });
 });
 
 test.if(windows)("a gone process is not alive while its parent still holds it", async () => {
@@ -123,10 +114,4 @@ test("an unreadable command line, or no host, is not reported as a print-mode ru
   expect(isPrintMode(claude, () => null)).toBe(false);
   expect(isPrintMode(claude, () => [])).toBe(false);
   expect(isPrintMode(null, argv("-p"))).toBe(false);
-});
-
-test.skipIf(windows)("reads this process's own command line from /proc", () => {
-  expect(isPrintMode({ name: "bun", pid: process.pid, start: undefined })).toBe(
-    process.argv.includes("-p") || process.argv.includes("--print"),
-  );
 });

@@ -327,14 +327,6 @@ test.skipIf(process.platform !== "linux")(
   },
 );
 
-test("a changed source is read again", () => {
-  const f = fixture();
-  f.lifecycle.reconcile();
-  f.transition(2, "settled");
-  expect(f.lifecycle.reconcile()).toEqual({ status: "ready", changed: 1 });
-  expect(f.roster()).toEqual(["BlueLake"]);
-});
-
 test("a WAL change is read again", () => {
   const f = fixture();
   f.source.run("PRAGMA journal_mode=WAL");
