@@ -186,6 +186,7 @@ export class Lifecycle {
   private gateIdentity = "";
   private gateThreads = "";
   /** Successful source reads; tests use it to prove a skip did not read. */
+  // oxlint-disable-next-line no-unused-private-class-members -- read by tests through a cast
   private reads = 0;
   constructor(db: Database, config: LifecycleConfig) {
     this.db = db;
