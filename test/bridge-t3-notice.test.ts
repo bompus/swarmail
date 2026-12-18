@@ -427,7 +427,7 @@ test("coalescing wake offers leaves all Swarmail messages unread in the durable 
 test("lost admission reply replays an immutable command after reopening the journal", async () => {
   const f = fixture();
   f.lose();
-  expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("closed before admission");
+  await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("closed before admission");
   const original = structuredClone(f.received[0]);
   expect(f.state.acknowledged).toBe(0);
   f.restart();
@@ -488,7 +488,7 @@ for (const kind of [
   test(`pending ${kind} holds both new and previously journaled notices`, async () => {
     const f = fixture();
     f.projection.runtimeRequests.push({ status: "pending", kind });
-    expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("operator response");
+    await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("operator response");
     expect(f.received).toHaveLength(0);
     expect(f.state.acknowledged).toBe(0);
     f.state.savePending({
@@ -504,7 +504,7 @@ for (const kind of [
         dispatchMode: { type: "queue_after_active" },
       },
     });
-    expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("operator response");
+    await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("operator response");
     expect(f.received).toHaveLength(0);
     f.projection.runtimeRequests[0]!.status = "resolved";
     await f.deliver(1, hint("repo-a"));
@@ -526,7 +526,7 @@ test("an incompatible projection retains the offer without dispatching", async (
   for (const [field, entry] of cases) {
     const f = fixture();
     (f.projection[field] as unknown[]).push(entry);
-    expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("control projection");
+    await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("control projection");
     expect(f.received).toHaveLength(0);
     expect(f.state.pending!.eventId).toBe(1);
     expect(f.state.acknowledged).toBe(0);
@@ -575,7 +575,7 @@ test("an empty current inbox cancels only queued mail notices", async () => {
 test("a lost steer reply replays unchanged for mail read during restart", async () => {
   const f = fixture();
   f.lose();
-  expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("closed before admission");
+  await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("closed before admission");
   const original = structuredClone(f.received[0]);
   f.unread.clear();
   f.restart();
@@ -869,7 +869,7 @@ test("settlement holds a journaled notice across restart until reactivation", as
     const original = structuredClone(f.state.pending);
     f.projection.thread[field] = field === "settledAt" ? "2026-10-03T03:00:00Z" : "settled";
     f.restart();
-    expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("settled");
+    await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("settled");
     expect(f.received).toHaveLength(0);
     expect(f.state.acknowledged).toBe(0);
     expect(f.state.pending).toEqual(original);
@@ -896,7 +896,7 @@ test("missing or unknown settlement metadata holds the saved offer without dispa
   ]) {
     const f = fixture();
     change(f.projection.thread);
-    expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("settlement state unavailable");
+    await expect(f.deliver(1, hint("repo-a"))).rejects.toThrow("settlement state unavailable");
     expect(f.received).toHaveLength(0);
     expect(f.state.acknowledged).toBe(0);
     expect(f.state.pending!.eventId).toBe(1);

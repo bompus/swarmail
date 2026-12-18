@@ -650,7 +650,7 @@ else if(args[2]==='revoke'){
         expect(requests).toEqual(["/api/auth/session"]);
         // A listener other than the published one gets no request carrying the token.
         publish(process.pid + 1_000_000);
-        expect(checkCredential()).rejects.toBeInstanceOf(T3Unavailable);
+        await expect(checkCredential()).rejects.toBeInstanceOf(T3Unavailable);
         expect(requests).toHaveLength(1);
         // Renewal due: the full path takes over without a request from the minute check.
         publish(process.pid);

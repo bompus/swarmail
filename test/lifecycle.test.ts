@@ -654,7 +654,7 @@ test("a held native hook offer does not consume its cursor before final lifecycl
   cleanups.push(() => hook.close());
   const response = () =>
     new Response("Swarmail: Fetch all unread mail.", { headers: { "x-swarmail-event-id": "42" } });
-  expect(
+  await expect(
     hook.receive(response(), async () => {
       throw new BridgeError("held", true);
     }),
@@ -686,7 +686,7 @@ test("T3 final admission guard runs after websocket ticket and before RPC send",
   const { writeFileSync } = await import("node:fs");
   const auth = join(scratch, "auth");
   writeFileSync(auth, "Bearer fixture", { mode: 0o600 });
-  expect(
+  await expect(
     sendT3Command(
       { id: "thread-one", type: "t3-v2-queue", url: String(server.url), authorizationFile: auth },
       { type: "message.dispatch" },

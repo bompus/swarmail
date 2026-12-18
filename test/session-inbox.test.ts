@@ -337,7 +337,7 @@ test("session inbox rejects malformed identities and limits", async () => {
     { t3_thread: "bad/path" },
     { limit: 0 },
   ]) {
-    expect(f.inbox(args)).rejects.toThrow();
+    await expect(f.inbox(args)).rejects.toThrow();
   }
   const err = spyOn(console, "error").mockImplementation(() => {});
   try {

@@ -94,7 +94,7 @@ for (const cancelled of [false, true]) {
         throw new BridgeError("destination refused");
       },
     });
-    expect(deliveryLoop(state, a, { signal: stop.signal, label: "test" })).rejects.toThrow(
+    await expect(deliveryLoop(state, a, { signal: stop.signal, label: "test" })).rejects.toThrow(
       "destination refused",
     );
     expect(state.pending!.eventId).toBe(4);

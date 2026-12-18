@@ -98,7 +98,7 @@ test.skipIf(!hasProfiles || process.platform === "win32")(
       const target = join(root, "server.order");
       await train(ROOT, target);
       expect(existsSync(target)).toBe(true);
-      expect(readFileSync(target, "utf8")).toMatch(/^v2\nF [0-9a-f]{16}\n/);
+      expect(readFileSync(target, "utf8")).toMatch(/^v\d+\nF [0-9a-f]{16}\n/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

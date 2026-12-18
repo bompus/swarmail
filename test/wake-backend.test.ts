@@ -34,16 +34,16 @@ test.skipIf(process.platform !== "linux")(
     // The verified listener's binary is the CLI to run, so an upgrade needs no configured path.
     const listener = realpathSync(process.execPath);
     try {
-      expect(verifyT3Backend(config)).resolves.toBe(listener);
+      await expect(verifyT3Backend(config)).resolves.toBe(listener);
       const { executable, ...unpinned } = config;
-      expect(verifyT3Backend(unpinned)).resolves.toBe(listener);
+      await expect(verifyT3Backend(unpinned)).resolves.toBe(listener);
       const otherAddress = Bun.serve({
         hostname: "127.0.0.2",
         port: 0,
         fetch: () => new Response("other address"),
       });
       try {
-        expect(
+        await expect(
           verifyT3Backend({ ...config, url: `http://127.0.0.1:${otherAddress.port}` }),
         ).rejects.toThrow("unavailable; retrying");
       } finally {
@@ -54,7 +54,7 @@ test.skipIf(process.platform !== "linux")(
         { executable: join(root, "removed-runtime") },
         { baseDir: join(root, "other-store") },
       ]) {
-        expect(verifyT3Backend({ ...config, ...mismatch })).rejects.toThrow(
+        await expect(verifyT3Backend({ ...config, ...mismatch })).rejects.toThrow(
           "stop the timer and reconcile",
         );
       }
@@ -74,31 +74,31 @@ test.skipIf(process.platform !== "linux")(
         expect(backend.executable).toBe(listener);
         return backend.url;
       };
-      expect(discover()).rejects.toThrow("unavailable; retrying");
-      expect(discover(config.url)).resolves.toBe(config.url);
+      await expect(discover()).rejects.toThrow("unavailable; retrying");
+      await expect(discover(config.url)).resolves.toBe(config.url);
       publish({});
-      expect(discover("http://127.0.0.1:1")).resolves.toBe(config.url);
+      await expect(discover("http://127.0.0.1:1")).resolves.toBe(config.url);
       for (const stale of [{ pid: process.pid + 1 }, { port: 0 }]) {
         publish(stale);
-        expect(discover(config.url)).rejects.toThrow("unavailable; retrying");
+        await expect(discover(config.url)).rejects.toThrow("unavailable; retrying");
       }
       publish({ version: 2 });
-      expect(discover(config.url)).rejects.toThrow("backend identity");
+      await expect(discover(config.url)).rejects.toThrow("backend identity");
       writeFileSync(runtime, "{");
-      expect(discover(config.url)).rejects.toThrow("unavailable; retrying");
+      await expect(discover(config.url)).rejects.toThrow("unavailable; retrying");
       publish({});
-      expect(discoverT3Backend({ executable: "/bin/false", baseDir: root })).rejects.toThrow(
+      await expect(discoverT3Backend({ executable: "/bin/false", baseDir: root })).rejects.toThrow(
         "backend identity",
       );
       // Matching path text is insufficient after a data file is replaced.
       renameSync(path, path + ".old");
       writeFileSync(path, "replacement");
-      expect(verifyT3Backend(config)).rejects.toThrow("backend identity");
+      await expect(verifyT3Backend(config)).rejects.toThrow("backend identity");
       renameSync(path + ".old", path);
-      expect(verifyT3Backend(config)).resolves.toBe(listener);
+      await expect(verifyT3Backend(config)).resolves.toBe(listener);
       await server.stop(true);
-      expect(verifyT3Backend(config)).rejects.toThrow("unavailable; retrying");
-      expect(discover()).rejects.toThrow("unavailable; retrying");
+      await expect(verifyT3Backend(config)).rejects.toThrow("unavailable; retrying");
+      await expect(discover()).rejects.toThrow("unavailable; retrying");
     } finally {
       await server.stop(true);
       database.close();
@@ -272,7 +272,7 @@ test.skipIf(process.platform !== "linux")(
     // The process holds a database named like T3's, but not the configured file.
     const other = new Database(t3.path + ".old", { create: true });
     cleanups.push(() => other.close());
-    expect(verifyT3Backend(t3.config)).rejects.toThrow("stop the timer and reconcile");
+    await expect(verifyT3Backend(t3.config)).rejects.toThrow("stop the timer and reconcile");
     expect(await verifyT3Backend(t3.config).catch((e: unknown) => e)).not.toBeInstanceOf(
       T3IdentityPending,
     );
