@@ -325,6 +325,22 @@ test("adds the Cursor session-start and wake hooks beside existing hooks", () =>
   expect(JSON.parse(readFileSync(join(fresh, ".cursor", "hooks.json"), "utf8")).version).toBe(1);
 });
 
+// The stand-in binary writes the payload with `cat >`, which creates the file before it writes it,
+// so wait until the file holds complete JSON rather than until it exists.
+async function payloadOnceWritten(path: string): Promise<any> {
+  for (let i = 0; i < 100; i++) {
+    if (existsSync(path)) {
+      try {
+        return JSON.parse(readFileSync(path, "utf8"));
+      } catch {
+        // Still being written.
+      }
+    }
+    await Bun.sleep(20);
+  }
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
 // The stand-in binary is a shell script, which Windows can't run.
 test.skipIf(windows)(
   "the OpenCode plugin forwards v2 edit-tool calls and ignores other tools",
@@ -352,10 +368,7 @@ test.skipIf(windows)(
       sessionID: "ses_1",
       input: { path: "/w/a", content: "x" },
     });
-    for (let i = 0; i < 100 && !existsSync(received); i++) {
-      await Bun.sleep(20);
-    }
-    expect(JSON.parse(readFileSync(received, "utf8"))).toEqual({
+    expect(await payloadOnceWritten(received)).toEqual({
       swarmail_host: "opencode",
       session_id: "ses_1",
       cwd: "/w",
@@ -365,10 +378,7 @@ test.skipIf(windows)(
     rmSync(received);
     const patchText = "*** Begin Patch\n*** Update File: /w/b\n@@\n-a\n+b\n*** End Patch";
     hooks["execute.before"]!({ tool: "patch", sessionID: "ses_3", input: { patchText } });
-    for (let i = 0; i < 100 && !existsSync(received); i++) {
-      await Bun.sleep(20);
-    }
-    expect(JSON.parse(readFileSync(received, "utf8")).tool_input).toEqual({ command: patchText });
+    expect((await payloadOnceWritten(received)).tool_input).toEqual({ command: patchText });
   },
 );
 
@@ -385,10 +395,7 @@ test.skipIf(windows)("the OpenCode plugin also forwards OpenCode 1 edit-tool cal
     { tool: "edit", sessionID: "ses_2" },
     { args: { filePath: "/w/b" } },
   );
-  for (let i = 0; i < 100 && !existsSync(received); i++) {
-    await Bun.sleep(20);
-  }
-  expect(JSON.parse(readFileSync(received, "utf8"))).toEqual({
+  expect(await payloadOnceWritten(received)).toEqual({
     swarmail_host: "opencode",
     session_id: "ses_2",
     cwd: "/w",

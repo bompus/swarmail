@@ -9,7 +9,7 @@ working in this repository needs on top of those.
 ```bash
 bun install
 bun run check   # release, public-text, format, lint, type and shell checks
-bun test
+bun run test    # bun test with 12 parallel workers (BUN_TEST_WORKERS sets another count)
 ```
 
 `bun run check` also runs `shellcheck` and `shfmt` on the shell scripts, so both

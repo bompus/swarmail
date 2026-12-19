@@ -71,7 +71,7 @@ test("a wait that never answers is cut off after the wait time plus a grace peri
   const silent = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Promise(() => {}) });
   try {
     const started = performance.now();
-    expect(httpWait(`http://127.0.0.1:${silent.port}`, 100)("session", 0)).rejects.toThrow();
+    await expect(httpWait(`http://127.0.0.1:${silent.port}`, 100)("session", 0)).rejects.toThrow();
     expect(performance.now() - started).toBeLessThan(2000);
   } finally {
     await silent.stop(true);

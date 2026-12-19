@@ -153,7 +153,7 @@ linuxTest("session scopes must be an array before a current credential is accept
     const response = (await f.response().json()) as object;
     return Response.json({ ...response, scopes: "orchestration:operate" });
   });
-  expect(service.current(backend)).rejects.toThrow("unexpected T3 session contract");
+  await expect(service.current(backend)).rejects.toThrow("unexpected T3 session contract");
   fetch.mockImplementation(f.response);
   expect(await service.current(backend)).toBeDefined();
   expect(f.cli).toEqual([]);
@@ -165,7 +165,7 @@ linuxTest("only measured transport errors from eligible current checks are retry
   const service = credentialService(f.path);
   const backend = await service.backend();
   const fetch = fetchMock(() => Promise.reject(transport("ECONNRESET")));
-  expect(service.current(backend)).rejects.toBeInstanceOf(T3SessionTransportUnavailable);
+  await expect(service.current(backend)).rejects.toBeInstanceOf(T3SessionTransportUnavailable);
   for (const response of [
     () => Promise.reject(transport("UnexpectedRedirect")),
     () => Promise.reject(new TypeError("unrecognized")),
@@ -174,7 +174,7 @@ linuxTest("only measured transport errors from eligible current checks are retry
     () => Response.json({ authenticated: true, sessionMethod: "unknown" }),
   ]) {
     fetch.mockImplementation(response);
-    expect(service.current(backend)).rejects.toBeInstanceOf(BridgeError);
+    await expect(service.current(backend)).rejects.toBeInstanceOf(BridgeError);
   }
   for (const change of [
     { disabled: true },
@@ -207,7 +207,7 @@ linuxTest(
     const dbPath = join(f.baseDir, "userdata/statev2.sqlite");
     renameSync(dbPath, dbPath + ".old");
     new Database(dbPath).close();
-    expect(poll()).rejects.toBeInstanceOf(BridgeError);
+    await expect(poll()).rejects.toBeInstanceOf(BridgeError);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(f.snapshot()).toEqual(before);
     expect(f.cli).toEqual([]);
@@ -228,7 +228,7 @@ linuxTest("shutdown wins a simultaneous own-timeout race without retry or mutati
     caller.abort("private reason must not escape");
     return Promise.reject(new DOMException("synthetic", "TimeoutError"));
   });
-  expect(service.current(backend, { signal: caller.signal })).rejects.toThrow("cancelled");
+  await expect(service.current(backend, { signal: caller.signal })).rejects.toThrow("cancelled");
   expect(f.snapshot()).toEqual(before);
   expect(f.cli).toEqual([]);
 });
@@ -253,10 +253,10 @@ linuxTest("requests respect remaining grace and own timeout classification", asy
     return timer.signal;
   });
   cleanup.push(() => timeout.mockRestore());
-  expect(service.current(backend, { deadline: performance.now() + 1000 })).rejects.toBeInstanceOf(
-    T3SessionTransportUnavailable,
-  );
-  expect(service.current(backend, { deadline: performance.now() })).rejects.toThrow(
+  await expect(
+    service.current(backend, { deadline: performance.now() + 1000 }),
+  ).rejects.toBeInstanceOf(T3SessionTransportUnavailable);
+  await expect(service.current(backend, { deadline: performance.now() })).rejects.toThrow(
     "grace exhausted",
   );
 });
@@ -351,7 +351,7 @@ linuxTest("rejection during an outage stops without entering credential recovery
   const poll = followT3Backend(f.path, f);
   expect(await poll()).toBeUndefined();
   fetch.mockImplementation(() => new Response(null, { status: 401 }));
-  expect(poll()).rejects.toThrow("no longer eligible");
+  await expect(poll()).rejects.toThrow("no longer eligible");
   expect(f.snapshot()).toEqual(before);
   expect(f.cli).toEqual([]);
 });
@@ -378,7 +378,7 @@ linuxTest("shutdown aborts and reaps the owned identity subprocess", async () =>
     return child;
   }) as typeof Bun.spawn);
   cleanup.push(() => probe.mockRestore());
-  expect(
+  await expect(
     verifyT3Backend(
       { url: "http://127.0.0.1:12345", baseDir: scratch },
       { signal: shutdown.signal },
@@ -416,7 +416,7 @@ linuxTest("cold start refuses unsafe credential directories before any token req
       writeFileSync(f.path, JSON.stringify(config));
     }
     const poll = followT3Backend(f.path, f);
-    expect(poll()).rejects.toBeInstanceOf(BridgeError);
+    await expect(poll()).rejects.toBeInstanceOf(BridgeError);
     expect(fetch).not.toHaveBeenCalled();
     expect(f.cli).toEqual([]);
     expect(f.snapshot()).toEqual(before);
@@ -441,7 +441,7 @@ linuxTest("the owned request timeout is transient even after response headers ar
   const actualTimeout = AbortSignal.timeout.bind(AbortSignal);
   const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() => actualTimeout(20));
   cleanup.push(() => timeout.mockRestore());
-  expect(service.current(backend)).rejects.toBeInstanceOf(T3SessionTransportUnavailable);
+  await expect(service.current(backend)).rejects.toBeInstanceOf(T3SessionTransportUnavailable);
   expect(f.snapshot()).toEqual(before);
   expect(f.cli).toEqual([]);
 });
@@ -489,7 +489,7 @@ linuxTest(
     expect(await poll()).toBeUndefined();
     expect(fetch).toHaveBeenCalledTimes(1);
     f.save({ ...f.state, disabled: true });
-    expect(poll()).rejects.toThrow("no longer eligible");
+    await expect(poll()).rejects.toThrow("no longer eligible");
     expect(f.cli).toEqual([]);
     f.save();
     expect(f.snapshot()).toEqual(before);

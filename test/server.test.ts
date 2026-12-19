@@ -249,7 +249,7 @@ test("fetch_inbox returns the newest messages first, up to the limit", async () 
 
 test("an unknown recipient fails the whole send", async () => {
   const before = messageCount();
-  expect(
+  await expect(
     call("send_message", {
       project_key: P,
       sender_name: "BlueLake",
@@ -276,7 +276,9 @@ test("a repeated idempotency key replays the first send; reusing it for another 
   expect(b.id).toBe(a.id);
   expect(b.idempotent_replay).toBe(true);
   expect(messageCount()).toBe(before + 1);
-  expect(call("send_message", { ...args, body_md: "a different message" })).rejects.toMatchObject({
+  await expect(
+    call("send_message", { ...args, body_md: "a different message" }),
+  ).rejects.toMatchObject({
     type: "IDEMPOTENCY_KEY_CONFLICT",
   });
   expect(messageCount()).toBe(before + 1);
@@ -394,7 +396,7 @@ for (const tool of ["send_message", "reply_message"]) {
             });
             acknowledged = true;
           } else if (event === "conflict") {
-            expect(invoke(tool, { ...args, body_md: "different" })).rejects.toMatchObject({
+            await expect(invoke(tool, { ...args, body_md: "different" })).rejects.toMatchObject({
               type: "IDEMPOTENCY_KEY_CONFLICT",
             });
           } else {
@@ -416,7 +418,7 @@ for (const tool of ["send_message", "reply_message"]) {
 }
 
 test("broadcast stays rejected and a retired agent receives nothing", async () => {
-  expect(
+  await expect(
     call("send_message", {
       project_key: P,
       sender_name: "BlueLake",
@@ -428,7 +430,7 @@ test("broadcast stays rejected and a retired agent receives nothing", async () =
   ).rejects.toMatchObject({ type: "INVALID_ARGUMENT" });
   await register("PlumPond");
   await call("retire_agent", { project_key: P, agent_name: "PlumPond" });
-  expect(
+  await expect(
     call("send_message", {
       project_key: P,
       sender_name: "BlueLake",
@@ -454,7 +456,7 @@ test("an idle agent is retired and comes back when it acts", async () => {
       subject: "x",
       body_md: "y",
     });
-  expect(send()).rejects.toMatchObject({ type: "NOT_FOUND" });
+  await expect(send()).rejects.toMatchObject({ type: "NOT_FOUND" });
   await call("fetch_inbox", { project_key: P, agent_name: "IdleOwl" });
   await send();
   expect(retireIdleAgents(db, 7)).toBe(0);
@@ -522,7 +524,7 @@ test("since_ts takes a server timestamp back and a malformed one is a recoverabl
     mark_read: false,
   });
   expect(newer.map((m: any) => m.id)).toEqual([after.id]);
-  expect(
+  await expect(
     call("fetch_inbox", { project_key: P, agent_name: "BlueLake", since_ts: "yesterday" }),
   ).rejects.toMatchObject({
     type: "INVALID_ARGUMENT",
@@ -766,7 +768,7 @@ test("the endpoint answers notifications, bad JSON, unknown methods and foreign 
       })
     ).status,
   ).toBe(403);
-  expect(call("constructor", {})).rejects.toMatchObject({ type: "NOT_FOUND" });
+  await expect(call("constructor", {})).rejects.toMatchObject({ type: "NOT_FOUND" });
 });
 
 test("every call an agent makes counts as activity for list_agents", async () => {
@@ -781,7 +783,7 @@ test("every call an agent makes counts as activity for list_agents", async () =>
 });
 
 test("register_agent rejects a descriptive name and generates one when omitted", async () => {
-  expect(register("not a name")).rejects.toMatchObject({ type: "INVALID_AGENT_NAME" });
+  await expect(register("not a name")).rejects.toMatchObject({ type: "INVALID_AGENT_NAME" });
   const generated = await call("register_agent", { project_key: P, program: "codex", model: "m" });
   expect(generated.name).toMatch(/^[A-Z][a-z]+[A-Z][a-z]+$/);
 });
@@ -797,12 +799,12 @@ test("a call that fails partway writes nothing", async () => {
       .get()!.n,
   });
   // The project row comes before the name check.
-  expect(
+  await expect(
     call("register_agent", { project_key: key, program: "codex", model: "m", name: "not a name" }),
   ).rejects.toMatchObject({ type: "INVALID_AGENT_NAME" });
   expect(rows()).toEqual({ projects: 0, agents: 0 });
   // The project and agent come before the reservation, whose TTL check rejects "soon".
-  expect(
+  await expect(
     call("macro_start_session", {
       human_key: key,
       program: "codex",
@@ -817,7 +819,7 @@ test("a call that fails partway writes nothing", async () => {
   });
   expect(rows()).toEqual({ projects: 0, agents: 0 });
   // Without paths nothing is reserved, but the TTL is still checked.
-  expect(
+  await expect(
     call("macro_start_session", {
       human_key: key,
       program: "codex",
@@ -851,27 +853,29 @@ test("a reservation time or activity window that is not a usable number is an ar
   const before = state();
   const bad = ["30", 0, -60, 1.5, 30 * 86_400 + 1, 1e300, null];
   for (const ttl_seconds of bad) {
-    expect(
+    await expect(
       call("file_reservation_paths", { ...as, paths: ["b/*"], ttl_seconds }),
     ).rejects.toMatchObject({ type: "INVALID_ARGUMENT", data: { field: "ttl_seconds" } });
   }
   for (const extend_seconds of bad) {
-    expect(call("renew_file_reservations", { ...as, extend_seconds })).rejects.toMatchObject({
+    await expect(call("renew_file_reservations", { ...as, extend_seconds })).rejects.toMatchObject({
       type: "INVALID_ARGUMENT",
       data: { field: "extend_seconds" },
     });
   }
   for (const active_within_days of ["1", 0, -1, null]) {
-    expect(call("list_agents", { project_key: key, active_within_days })).rejects.toMatchObject({
+    await expect(
+      call("list_agents", { project_key: key, active_within_days }),
+    ).rejects.toMatchObject({
       type: "INVALID_ARGUMENT",
       data: { field: "active_within_days" },
     });
   }
   // An uncapped field names no upper limit; a capped one does.
-  expect(call("list_agents", { project_key: key, active_within_days: 0 })).rejects.toThrow(
+  await expect(call("list_agents", { project_key: key, active_within_days: 0 })).rejects.toThrow(
     /^active_within_days must be a number above 0$/,
   );
-  expect(call("renew_file_reservations", { ...as, extend_seconds: 0 })).rejects.toThrow(
+  await expect(call("renew_file_reservations", { ...as, extend_seconds: 0 })).rejects.toThrow(
     /^extend_seconds must be a whole number above 0 and at most 2592000$/,
   );
   expect(state()).toEqual(before);
@@ -966,7 +970,7 @@ test("pagination rejects invalid sizes before reading mail or enrolling a sessio
   ];
   for (const [name, args, field] of cases) {
     for (const value of [-1, 0, 1.5, "2", null, Number.MAX_SAFE_INTEGER + 1]) {
-      expect(call(name, { ...args, [field]: value })).rejects.toMatchObject({
+      await expect(call(name, { ...args, [field]: value })).rejects.toMatchObject({
         type: "INVALID_ARGUMENT",
         data: { field },
       });
@@ -994,7 +998,7 @@ test("pagination rejects invalid sizes before reading mail or enrolling a sessio
     `o${Number.MAX_SAFE_INTEGER}`,
     "o999999999999999999999",
   ]) {
-    expect(
+    await expect(
       call("search_messages", { project_key: project, query: "pagination", cursor }),
     ).rejects.toMatchObject({ type: "INVALID_ARGUMENT", data: { field: "cursor" } });
   }
@@ -1339,10 +1343,12 @@ test("locations follow the edited checkout while messages keep their sender snap
     expect(inbox.find((m: any) => m.id === second.id).sender_location).toEqual(
       second.sender_location,
     );
-    expect(call("register_agent", { ...registration, worktree: unrelated })).rejects.toMatchObject({
+    await expect(
+      call("register_agent", { ...registration, worktree: unrelated }),
+    ).rejects.toMatchObject({
       type: "INVALID_ARGUMENT",
     });
-    expect(
+    await expect(
       call("register_agent", { ...registration, worktree: join(repo, ".git") }),
     ).rejects.toMatchObject({ type: "INVALID_ARGUMENT", data: { field: "worktree" } });
     git(other, "switch", "-q", "--detach");
