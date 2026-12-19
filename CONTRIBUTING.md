@@ -155,12 +155,12 @@ fails until every folder in `packages/` is named in this section.
   [#16031](https://github.com/punkpeye/awesome-mcp-servers/pull/16031). It
   shows no version, so releases need no change. To change its description or
   tags, open a pull request there that edits that line.
-- [MCP Servers](https://mcpservers.org) (pending): submitted through the free
-  form at <https://mcpservers.org/submit> with the name, description and
-  repository URL from this repository and the MCP Registry name above. It
-  emails the submitter when the listing is approved. It is not known how to
-  change an approved listing, or whether it shows a version, so check both once
-  it is approved.
+- [MCP Servers](https://mcpservers.org/servers/bompus/swarmail): submitted
+  through the free form at <https://mcpservers.org/submit> with the name,
+  description and repository URL from this repository and the MCP Registry name
+  above. The page shows the description from the form, the Communication
+  category and this repository's README, and no version, so releases need no
+  change. To change it, use the page's "Request update" link.
 - [Gemini CLI extensions gallery](https://geminicli.com/extensions/): the
   `gemini-extension.json` at the repository root, which adds the `swarmail` MCP
   server through `npx -y swarmail-mcp`. People install it with `gemini
@@ -207,11 +207,10 @@ fails until every folder in `packages/` is named in this section.
   <https://cursor.com/marketplace/publish> while signed in to Cursor. The
   plugin has no version and points at the local server, so releases need no
   change. Cursor reviews each update to the plugin before publishing it.
-- [Cursor Directory](https://cursor.directory/plugins/swarmail) (pending): the
-  plugin in `packages/cursor-plugin/`, submitted at
+- [Cursor Directory](https://cursor.directory/plugins/swarmail): the plugin in
+  `packages/cursor-plugin/`, submitted at
   <https://cursor.directory/plugins/new> while signed in with GitHub: "Scan
   repo" on this repository, then the name, description and MCP component text
-  edited in the form. The page stays hidden until the site's security scan
-  finishes. It shows no version, so releases need no change. Its text lives on
-  the site, not in this repository, and it is not known how to edit it after
-  publishing, so check that once it is public.
+  edited in the form. It shows no version, so releases need no change. Its
+  text lives on the site, not in this repository, and it is not known how to
+  edit it after publishing.
