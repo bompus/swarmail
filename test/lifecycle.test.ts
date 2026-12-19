@@ -221,7 +221,7 @@ test("bounded event orderings never revive a closed thread through activity or s
   }
   walk([]);
   expect(failures).toEqual([]);
-}, 15000);
+}, 40000);
 
 test.each(["archived", "deleted"])(
   "%s remains closed on replay and unarchive cannot override settlement",

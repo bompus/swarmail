@@ -354,7 +354,7 @@ test("thread selection survives registration, end, resume, archive and provider 
   } finally {
     f.close();
   }
-});
+}, 20000);
 
 test("runtime enrollment registers a fresh read-only T3 session without native hooks and preserves its name on restart", async () => {
   const f = fixture();

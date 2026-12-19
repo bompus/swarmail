@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "bun scripts/build.ts",
-    "test": "bun test",
+    "test": "bun test --parallel=${BUN_TEST_WORKERS:-12}",
     "typecheck": "bun --check --tsconfig-override tsconfig.json",
     "lint": "oxlint --deny-warnings .",
     "fmt": "bun fmt --no-script",
@@ -16,7 +16,7 @@
     "check:shell": "bun scripts/check-shell.ts"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "tsrs": "7.1.0-rc.5",
