@@ -74,6 +74,7 @@ jobs:
           chmod +x "$bin/shfmt"
           echo "$bin" >> "$GITHUB_PATH"
       - run: bun run check
+      - run: bun run check:benchmarked
       - run: BUN_TEST_WORKERS=$(nproc) bun run test
 
   publish:
