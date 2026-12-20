@@ -6,6 +6,9 @@ All banner artwork is generated from
 
 - `banner-dark.svg` and `banner-light.svg` (1280 × 320 viewBox) are the
   dual-theme SVG banners at the top of the README and `packages/mcp-relay/README.md`.
+- `banner-dark.png` and `banner-light.png` are retained at their legacy paths so
+  already-published `swarmail-mcp` npm READMEs that link to them on `main` keep
+  working images.
 - `social-preview.svg` (1280 × 640 viewBox) is the vector source for GitHub's
   social preview image.
 - `social-preview.png` (1280 × 640) is the raster export uploaded by hand under

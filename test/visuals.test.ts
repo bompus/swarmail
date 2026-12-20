@@ -120,6 +120,8 @@ test("bench/make-assets.ts scopes strictly to the selected campaign and omits mi
   base.comparison.servers.swarmail.latencyMs.send = 1.23;
   base.comparison.servers.swarmail.latencyMs.search = null;
   base.comparison.servers.swarmail.idleMemoryMiB = 44.4;
+  base.comparison.servers.agentbus.inReadmeCharts = false;
+  base.comparison.servers["project-relay"].idleMemoryMiB = 22.2;
   const customSummary = join(dir, "custom-summary.json");
   const outDir = join(dir, "out");
   writeFileSync(customSummary, JSON.stringify(base, null, 2));
@@ -133,6 +135,10 @@ test("bench/make-assets.ts scopes strictly to the selected campaign and omits mi
   expect(run.exitCode).toBe(0);
 
   const dark = readFileSync(join(outDir, "benchmark-dark.svg"), "utf8");
+  expect(dark).toContain("Swarmail and three other agent-mail servers");
+  expect(dark).toContain("comparing Swarmail with three other agent-mail servers");
+  expect(dark).toContain("×N: value relative to Swarmail");
+  expect(dark).not.toContain("times slower");
   expect(dark).toContain("Send: 1.2 ms");
   expect(dark).toContain("Idle RSS: 44 MiB");
   expect(dark).toContain("Bun 9.9.9, 1234567");
@@ -167,6 +173,9 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
   expect(npmReadme).toMatch(
     /src="https:\/\/raw\.githubusercontent\.com\/bompus\/swarmail\/main\/docs\/assets\/banner-light\.svg(?:\?v=\d+)?"/,
   );
+  // Legacy PNG banners stay on main so already-published npm READMEs keep working images.
+  expect(existsSync(join(assetsDir, "banner-dark.png"))).toBe(true);
+  expect(existsSync(join(assetsDir, "banner-light.png"))).toBe(true);
 
   const cliOut = mkdtempSync(join(tmpdir(), "swarmail-banners-cli-"));
   temps.push(cliOut);

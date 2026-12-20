@@ -48,9 +48,29 @@ function finiteOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
+const COUNT_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+
+function formatOtherServers(count: number): string {
+  const word = COUNT_WORDS[count] ?? String(count);
+  return `${word} other agent-mail ${count === 1 ? "server" : "servers"}`;
+}
+
 function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
   panels: PanelSpec[];
   stripText: string;
+  heading: string;
   desc: string;
 } {
   const { comparison } = summary;
@@ -61,6 +81,7 @@ function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
   if (!swarmail) {
     throw new Error('Campaign summary is missing chart server "swarmail"');
   }
+  const otherLabel = formatOtherServers(servers.length - 1);
 
   const makeRows = (
     pick: (s: ChartServerInput & { id: string }) => number | null,
@@ -152,9 +173,10 @@ function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
     );
     return `${p.title}: ${items.join(", ")}.`;
   });
-  const desc = `Four benchmark panels comparing Swarmail with four other agent-mail servers, sorted best to worst (lower is better). ${descParts.join(" ")}`;
+  const heading = `Swarmail and ${otherLabel}`;
+  const desc = `Four benchmark panels comparing Swarmail with ${otherLabel}, sorted best to worst (lower is better). ${descParts.join(" ")}`;
 
-  return { panels, stripText, desc };
+  return { panels, stripText, heading, desc };
 }
 
 function renderPanel(
@@ -231,7 +253,7 @@ export function renderBenchmarkSvg(
   mode: "dark" | "light",
 ): string {
   const theme = CHART_THEMES[mode];
-  const { panels, stripText, desc } = buildPanels(summary);
+  const { panels, stripText, heading, desc } = buildPanels(summary);
   const w = 960;
   const panelW = 452;
   const maxRows = Math.max(1, ...panels.map((p) => p.rows.length));
@@ -240,8 +262,8 @@ export function renderBenchmarkSvg(
   const topY = 82;
 
   const body = [
-    `<text x="20" y="30" font-size="17" font-weight="700" fill="${theme.text}" text-anchor="start">Swarmail and four other agent-mail servers</text>`,
-    `<text x="${w - 20}" y="30" font-size="11.5" font-weight="400" fill="${theme.muted}" text-anchor="end">×N: times slower than Swarmail</text>`,
+    `<text x="20" y="30" font-size="17" font-weight="700" fill="${theme.text}" text-anchor="start">${escSvg(heading)}</text>`,
+    `<text x="${w - 20}" y="30" font-size="11.5" font-weight="400" fill="${theme.muted}" text-anchor="end">×N: value relative to Swarmail</text>`,
     summaryStrip(theme, { x: 20, y: 42, w: w - 40, summary: stripText }),
     renderPanel(theme, panels[0]!, 20, topY, panelW, panelH),
     renderPanel(theme, panels[1]!, 20 + panelW + gap, topY, panelW, panelH),

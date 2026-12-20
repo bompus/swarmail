@@ -2,7 +2,7 @@
 <title id="swarmail-benchmark-light-title">Swarmail benchmark comparison across send, search, startup, and idle memory</title><desc id="swarmail-benchmark-light-desc">Four benchmark panels comparing Swarmail with four other agent-mail servers, sorted best to worst (lower is better). Send a message: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, mcp_agent_mail_rust 39 ms, mcp_agent_mail 70 ms. Full-text search: Swarmail 0.65 ms, mcp_agent_mail 12 ms, mcp_agent_mail_rust 56 ms, agentbus (no search tool), Project Relay (no search tool). Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, mcp_agent_mail 0.86 s, mcp_agent_mail_rust 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, mcp_agent_mail 154 MiB, mcp_agent_mail_rust 190 MiB.</desc>
 <rect width="960" height="570" rx="10" fill="#ffffff"/>
 <text x="20" y="30" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start">Swarmail and four other agent-mail servers</text>
-<text x="940" y="30" font-size="11.5" font-weight="400" fill="#57606a" text-anchor="end">×N: times slower than Swarmail</text>
+<text x="940" y="30" font-size="11.5" font-weight="400" fill="#57606a" text-anchor="end">×N: value relative to Swarmail</text>
 <rect x="20" y="42" width="920" height="26" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
 <rect x="26" y="46" width="65" height="18" rx="4" fill="#e0f2ef"/>
 <text x="58.5" y="59" font-size="11" fill="#0d5c56" text-anchor="middle" font-weight="700">Summary</text>
