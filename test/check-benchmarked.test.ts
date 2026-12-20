@@ -28,6 +28,50 @@ const bumpVersion = (v: string) => {
   return [...parts.slice(0, -1), String(last)].join(".");
 };
 
+const bumpDate = (isoDate: string) => {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Replace one cell in a markdown table row (1-based column index after the row label). */
+function mutateTableRowCell(
+  doc: string,
+  rowLabel: string,
+  colIndex: number,
+  transform: (cell: string) => string,
+): string {
+  const lines = doc.split("\n");
+  let changed = false;
+  const updated = lines.map((line) => {
+    if (changed || !line.trimStart().startsWith("|")) {
+      return line;
+    }
+    const parts = line.split("|");
+    if (parts[1]?.trim() !== rowLabel || colIndex + 1 >= parts.length - 1) {
+      return line;
+    }
+    const raw = parts[colIndex + 1]!;
+    const trimmed = raw.trim();
+    const next = transform(trimmed);
+    if (next !== trimmed) {
+      parts[colIndex + 1] = ` ${next} `;
+      changed = true;
+    }
+    return parts.join("|");
+  });
+  return updated.join("\n");
+}
+
+/** Bump a displayed multiplier inside a cell like "38.6 ms (84×)" by one displayed unit. */
+function bumpMultiplier(cell: string, delta: number): string {
+  return cell.replace(/\((\d+(?:\.\d+)?)×\)/, (_, num: string) => {
+    const decimals = num.includes(".") ? (num.split(".")[1]?.length ?? 0) : 0;
+    const step = 10 ** -decimals;
+    return `(${(Number(num) + delta * step).toFixed(decimals)}×)`;
+  });
+}
+
 function makeStaleReadme(exp: ReturnType<typeof loadExpectedFigures>) {
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
   const from = `a send took ${exp.lead.sendMs} ms`;
@@ -53,7 +97,10 @@ function makeFixtureRepo() {
   );
   copyFileSync(join(rootDir, "README.md"), join(dir, "README.md"));
   copyFileSync(join(rootDir, "docs", "benchmarks.md"), join(dir, "docs", "benchmarks.md"));
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.11.1" }) + "\n");
+  const pkgVersion = (
+    JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as { version: string }
+  ).version;
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: pkgVersion }) + "\n");
   writeFileSync(join(dir, "src", "index.ts"), "export const ok = true;\n");
   return dir;
 }
@@ -103,7 +150,10 @@ test("stale headline figures in README.md fail the drift check", () => {
     ],
     [
       "Performance measured date",
-      readme.replace(`Measured on ${exp.measuredDate}`, "Measured on 2026-10-05"),
+      readme.replace(
+        `Measured on ${exp.measuredDate}`,
+        `Measured on ${bumpDate(exp.measuredDate)}`,
+      ),
     ],
     [
       "Latency table competitor cell",
@@ -164,70 +214,64 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
   const swarmail = exp.benchServers.find((s) => s.id === "swarmail")!;
   const rust = exp.benchServers.find((s) => s.id === "mcp_agent_mail_rust")!;
   const python = exp.benchServers.find((s) => s.id === "mcp_agent_mail")!;
+  const altCommit = exp.commitShort === "deadbee" ? "feedbac" : "deadbee";
 
   const mutations: [string, string][] = [
     [
       "intro measured date",
-      benchDoc.replace(`measured on ${exp.measuredDate} UTC.`, "measured on 2026-10-05 UTC."),
+      benchDoc.replace(
+        `measured on ${exp.measuredDate} UTC.`,
+        `measured on ${bumpDate(exp.measuredDate)} UTC.`,
+      ),
     ],
-    ["intro commit", benchDoc.replace(`[\`${exp.commitShort}\`]`, "[`deadbee`]")],
+    ["intro commit", benchDoc.replace(`[\`${exp.commitShort}\`]`, `[\`${altCommit}\`]`)],
     [
       "Summary Swarmail send p50",
-      benchDoc.replace(
-        `| Send, p50                      | ${swarmail.sendMs}`,
-        `| Send, p50                      | ${bumpDecimal(swarmail.sendMs.split(" ")[0]!)} ms`,
+      mutateTableRowCell(benchDoc, "Send, p50", 1, (cell) =>
+        cell.replace(swarmail.sendMs, `${bumpDecimal(swarmail.sendMs.split(" ")[0]!)} ms`),
       ),
     ],
     [
       "Summary Rust search p50 trailing digit",
-      benchDoc.replace(
-        `| Search, p50                    | ${swarmail.searchMs}    | ${rust.searchMs}`,
-        `| Search, p50                    | ${swarmail.searchMs}    | ${rust.searchMs.replace(" ms", "9 ms")}`,
+      mutateTableRowCell(benchDoc, "Search, p50", 2, (cell) =>
+        cell.replace(rust.searchMs, rust.searchMs.replace(" ms", "9 ms")),
       ),
     ],
     [
       "Summary Python peak memory",
-      benchDoc.replace(
-        `| Peak memory (RSS)              | ${swarmail.peakMem}    | ${rust.peakMem} (10×)       | ${python.peakMem}`,
-        `| Peak memory (RSS)              | ${swarmail.peakMem}    | ${rust.peakMem} (10×)       | ${bumpInt(python.peakMem.split(" ")[0]!)} MiB`,
+      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 3, (cell) =>
+        cell.replace(python.peakMem, `${bumpInt(python.peakMem.split(" ")[0]!)} MiB`),
       ),
     ],
     [
       "Summary Rust peak memory multiplier drift",
-      benchDoc.replace(
-        `| Peak memory (RSS)              | ${swarmail.peakMem}    | ${rust.peakMem} (10×)`,
-        `| Peak memory (RSS)              | ${swarmail.peakMem}    | ${rust.peakMem} (25×)`,
-      ),
+      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 2, (cell) => bumpMultiplier(cell, 5)),
     ],
     [
-      "Summary exact Idle CPU ratio off by 0.1",
-      benchDoc.replace("80 ms/min (2.0×)", "80 ms/min (2.1×)"),
+      "Summary exact Idle CPU ratio off by one displayed step",
+      mutateTableRowCell(benchDoc, "Idle CPU", 3, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
-      "Summary exact Rust send p50 ratio off by 1",
-      benchDoc.replace("38.6 ms (84×)", "38.6 ms (85×)"),
+      "Summary exact Rust send p50 ratio off by one displayed step",
+      mutateTableRowCell(benchDoc, "Send, p50", 2, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
-      "Summary exact agent-inbox send p50 ratio off by 0.1",
-      benchDoc.replace("2.26 ms (5.0×)", "2.26 ms (4.9×)"),
+      "Summary exact agent-inbox send p50 ratio off by one displayed step",
+      mutateTableRowCell(benchDoc, "Send, p50", 4, (cell) => bumpMultiplier(cell, -1)),
     ],
     [
       "Summary malformed decimal multiplier",
-      benchDoc.replace("190 MiB (5.9×)", "190 MiB (4.1.0×)"),
+      mutateTableRowCell(benchDoc, "Idle memory (RSS)", 2, (cell) =>
+        cell.replace(/\(\d+(?:\.\d+)?×\)/, "(4.1.0×)"),
+      ),
     ],
     [
       "Summary unexpected multiplier on Swarmail baseline",
-      benchDoc.replace(
-        `| Startup to healthy (hyperfine) | ${swarmail.startup}`,
-        `| Startup to healthy (hyperfine) | ${swarmail.startup} (9×)`,
-      ),
+      mutateTableRowCell(benchDoc, "Startup to healthy (hyperfine)", 1, (cell) => `${cell} (9×)`),
     ],
     [
       "Summary unexpected multiplier on unavailable search",
-      benchDoc.replace(
-        "no search tool     | no search tool",
-        "no search tool (2.0×) | no search tool",
-      ),
+      mutateTableRowCell(benchDoc, "Search, p50", 5, (cell) => `${cell} (2.0×)`),
     ],
     [
       "Summary missing row",
@@ -287,29 +331,40 @@ test("CLI --docs-only exits 0 on current repo and exits 1 on stale README or inv
 
 test("CLI default release gate enforces disclosure or recorded version/srcTree and doc drift", () => {
   const exp = loadExpectedFigures(rootDir);
-  const dir = makeFixtureRepo();
+  const pkgVersion = (
+    JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as { version: string }
+  ).version;
+  const bumpedVersion = bumpVersion(pkgVersion);
+  const disclosure = `have not been remeasured for ${exp.beforeTag} or any later release.`;
+  const ensureDisclosure = (text: string) =>
+    text.replace(/\s+/g, " ").includes(disclosure)
+      ? text
+      : `${text}\n\nThese results ${disclosure}\n`;
+  const stripDisclosure = (text: string) =>
+    text.replace(
+      new RegExp(disclosure.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"), "g"),
+      "were measured for this release.",
+    );
 
-  // Without benchmarked.json: passes when README and docs/benchmarks.md carry the older-commit disclosure.
+  const dir = makeFixtureRepo();
+  const readmeOriginal = readFileSync(join(dir, "README.md"), "utf8");
+  const benchOriginal = readFileSync(join(dir, "docs", "benchmarks.md"), "utf8");
+
+  // Without benchmarked.json: passes when both docs carry the older-commit disclosure derived from summary.json.
+  writeFileSync(join(dir, "README.md"), ensureDisclosure(readmeOriginal));
+  writeFileSync(join(dir, "docs", "benchmarks.md"), ensureDisclosure(benchOriginal));
   const labeled = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(labeled.exitCode).toBe(0);
   expect(labeled.stdout.toString()).toContain("explicitly labeled as not remeasured");
 
-  // Dropping the disclosure fails the release gate even if numbers still match.
-  const readmeOriginal = readFileSync(join(dir, "README.md"), "utf8");
-  writeFileSync(
-    join(dir, "README.md"),
-    readmeOriginal.replace(
-      "have not been remeasured for 0.2.0 or any later release.",
-      "were measured recently.",
-    ),
-  );
+  // Dropping the disclosure fails the unrecorded release gate even if numbers still match.
+  writeFileSync(join(dir, "README.md"), stripDisclosure(readmeOriginal));
   const missingDisclosure = Bun.spawnSync([
     process.execPath,
     join(dir, "bench", "check-benchmarked.ts"),
   ]);
   expect(missingDisclosure.exitCode).toBe(1);
   expect(missingDisclosure.stderr.toString()).toContain("benchmarked.json is absent");
-  writeFileSync(join(dir, "README.md"), readmeOriginal);
 
   // With --record: refuses to certify a historical campaign whose commit/src tree does not match HEAD:src.
   execFileSync("git", ["init", "-q"], { cwd: dir });
@@ -328,7 +383,7 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(mismatchedRecord.exitCode).toBe(1);
   expect(mismatchedRecord.stderr.toString()).toContain("cannot record benchmarks");
 
-  // Bind the fixture campaign commit and docs to the fixture HEAD commit so --record matches HEAD:src.
+  // Bind the fixture campaign commit to HEAD and remove the historical disclosure to simulate a freshly measured release.
   const headCommit = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
     cwd: dir,
@@ -339,14 +394,14 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   summaryJson.comparison.commit = headCommit;
   summaryJson.comparison.commitShort = headShort;
   writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
-  const readmeMatched = readmeOriginal
-    .replaceAll(exp.commit, headCommit)
-    .replaceAll(exp.commitShort, headShort);
-  const benchMatched = readFileSync(join(dir, "docs", "benchmarks.md"), "utf8")
-    .replaceAll(exp.commit, headCommit)
-    .replaceAll(exp.commitShort, headShort);
-  writeFileSync(join(dir, "README.md"), readmeMatched);
-  writeFileSync(join(dir, "docs", "benchmarks.md"), benchMatched);
+  const readmeRecorded = stripDisclosure(
+    readmeOriginal.replaceAll(exp.commit, headCommit).replaceAll(exp.commitShort, headShort),
+  );
+  const benchRecorded = stripDisclosure(
+    benchOriginal.replaceAll(exp.commit, headCommit).replaceAll(exp.commitShort, headShort),
+  );
+  writeFileSync(join(dir, "README.md"), readmeRecorded);
+  writeFileSync(join(dir, "docs", "benchmarks.md"), benchRecorded);
 
   const rec = Bun.spawnSync([
     process.execPath,
@@ -354,17 +409,17 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
     "--record",
   ]);
   expect(rec.exitCode).toBe(0);
-  expect(rec.stdout.toString()).toContain("recorded version 0.11.1");
+  expect(rec.stdout.toString()).toContain(`recorded version ${pkgVersion}`);
 
   const pass = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(pass.exitCode).toBe(0);
-  expect(pass.stdout.toString()).toContain("benchmarks recorded for version 0.11.1");
+  expect(pass.stdout.toString()).toContain(`benchmarks recorded for version ${pkgVersion}`);
   expect(pass.stdout.toString()).toContain("headline figures match");
 
   // Stale README still fails even when benchmarked.json matches.
   writeFileSync(
     join(dir, "README.md"),
-    readmeMatched.replace(
+    readmeRecorded.replace(
       `a send took ${exp.lead.sendMs} ms`,
       `a send took ${bumpDecimal(exp.lead.sendMs)} ms`,
     ),
@@ -374,26 +429,26 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(stale.stderr.toString()).toContain("README.md lead headline");
 
   // Replacing campaign summary after recording invalidates verification.
-  writeFileSync(join(dir, "README.md"), readmeMatched);
+  writeFileSync(join(dir, "README.md"), readmeRecorded);
   const originalSummaryText = readFileSync(summaryPath, "utf8");
-  summaryJson.comparison.rpsRoundVariationPct = 30;
+  summaryJson.comparison.rpsRoundVariationPct = Number(exp.rpsRoundVariationPct) + 1;
   writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
   const changedCampaign = Bun.spawnSync([
     process.execPath,
     join(dir, "bench", "check-benchmarked.ts"),
   ]);
   expect(changedCampaign.exitCode).toBe(1);
-  expect(changedCampaign.stderr.toString()).toContain("last recorded for version 0.11.1");
+  expect(changedCampaign.stderr.toString()).toContain(`last recorded for version ${pkgVersion}`);
   writeFileSync(summaryPath, originalSummaryText);
 
   // Version bump invalidates recorded benchmarked.json.
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.12.0" }) + "\n");
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: bumpedVersion }) + "\n");
   const bumped = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(bumped.exitCode).toBe(1);
-  expect(bumped.stderr.toString()).toContain("last recorded for version 0.11.1");
+  expect(bumped.stderr.toString()).toContain(`last recorded for version ${pkgVersion}`);
 
   // Uncommitted edits to src/ invalidate recorded benchmarked.json and block --record without overwriting it.
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.11.1" }) + "\n");
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: pkgVersion }) + "\n");
   const priorRecord = readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8");
   writeFileSync(join(dir, "src", "index.ts"), "export const ok = false;\n");
   const dirtyRecord = Bun.spawnSync([
