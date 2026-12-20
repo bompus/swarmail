@@ -1,6 +1,6 @@
 // `bun run check` step: the public text must still describe what Swarmail does. It fails on wording from when Swarmail
 // served one machine only, on README banner alt text that differs from the tagline, on missing npm banner URLs,
-// and on images not drawn from the current tagline (scripts/render-assets.ts records what it drew).
+// and on images not drawn from the current tagline (scripts/make-banners.mjs records what it drew).
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -69,11 +69,14 @@ export function publicProblems(root: string, paths = PUBLIC_PATHS): string[] {
     problems.push(`${npmReadme}: banner alt text must read "swarmail: ${TAGLINE}"`);
   }
   for (const [attribute, image] of [
-    ["src", "banner-light.png"],
-    ["srcset", "banner-dark.png"],
+    ["src", "banner-light.svg"],
+    ["srcset", "banner-dark.svg"],
   ]) {
     const url = `https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/${image}`;
-    if (!banner.includes(`${attribute}="${url}"`)) {
+    const re = new RegExp(
+      `${attribute}="${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\?v=\\d+)?"`,
+    );
+    if (!re.test(banner)) {
       problems.push(`${npmReadme}: banner must use the hosted image ${url}`);
     }
   }
@@ -85,7 +88,7 @@ export function publicProblems(root: string, paths = PUBLIC_PATHS): string[] {
     for (const key of Object.keys(wanted) as (keyof typeof wanted)[]) {
       if (JSON.stringify(source[key]) !== JSON.stringify(wanted[key])) {
         problems.push(
-          `${ASSET_SOURCE}: ${key} differs from scripts/lib/brand.ts; rerun scripts/render-assets.ts and commit the images`,
+          `${ASSET_SOURCE}: ${key} differs from scripts/lib/brand.ts; rerun scripts/make-banners.mjs --png and commit the images`,
         );
       }
     }
@@ -93,12 +96,12 @@ export function publicProblems(root: string, paths = PUBLIC_PATHS): string[] {
       const file = join(root, "docs/assets", image);
       if (!existsSync(file) || sha256(file) !== source.images?.[image]) {
         problems.push(
-          `docs/assets/${image}: not the image scripts/render-assets.ts last wrote; rerun it and commit the images`,
+          `docs/assets/${image}: not the image scripts/make-banners.mjs last wrote; rerun it with --png and commit the images`,
         );
       }
     }
   } else {
-    problems.push(`${ASSET_SOURCE} is missing; run scripts/render-assets.ts`);
+    problems.push(`${ASSET_SOURCE} is missing; run scripts/make-banners.mjs --png`);
   }
   return problems;
 }

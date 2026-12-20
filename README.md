@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
-    <img src="docs/assets/banner-light.png" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg?v=1">
+    <img src="docs/assets/banner-light.svg?v=1" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
   </picture>
 </h1>
 
@@ -493,9 +493,9 @@ with latency from Tinybench and requests per second from oha. [docs/benchmarks.m
 the method, a sixth server, each tool's raw output and a feature comparison
 with seven other local agent-mail servers.
 
-<a href="docs/assets/benchmark-light.png"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.png">
-<img src="docs/assets/benchmark-light.png" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, Rust Agent Mail 39 ms, Python Agent Mail 70 ms. Search p50: Swarmail 0.65 ms, Python Agent Mail 12 ms, Rust Agent Mail 56 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, Python Agent Mail 0.86 s, Rust Agent Mail 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, Python Agent Mail 154 MiB, Rust Agent Mail 190 MiB." width="100%">
+<a href="docs/benchmark-light.svg?v=1"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg?v=1">
+<img src="docs/benchmark-light.svg?v=1" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, Rust Agent Mail 39 ms, Python Agent Mail 70 ms. Search p50: Swarmail 0.65 ms, Python Agent Mail 12 ms, Rust Agent Mail 56 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, Python Agent Mail 0.86 s, Rust Agent Mail 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, Python Agent Mail 154 MiB, Rust Agent Mail 190 MiB." width="100%">
 </picture></a>
 
 Each chart ranks its metric from best to worst. Lower values are better in
