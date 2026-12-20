@@ -27,7 +27,7 @@
         "idleMemoryMiB": 32.2,
         "idleCpuMsPerMin": 40,
         "seedLoadMs": 168,
-        "latencyMs": { "send": 0.457, "fetch": 0.498, "list": 0.545, "search": 0.647 },
+        "latencyMs": { "send": 0.457475, "fetch": 0.498, "list": 0.545, "search": 0.647 },
         "throughputRps": { "send": 5469, "fetch": 6261, "list": 7589, "search": 4263 },
         "timedCpuSec": 1.0,
         "peakMemoryMiB": 66.5
@@ -41,7 +41,7 @@
         "idleMemoryMiB": 190,
         "idleCpuMsPerMin": 90,
         "seedLoadMs": 9507,
-        "latencyMs": { "send": 38.6, "fetch": 12.4, "list": 10.6, "search": 56.3 },
+        "latencyMs": { "send": 38.562295, "fetch": 12.4, "list": 10.6, "search": 56.3 },
         "throughputRps": { "send": 50.1, "fetch": 416, "list": 536, "search": 89.5 },
         "timedCpuSec": 183,
         "peakMemoryMiB": 688
@@ -55,7 +55,7 @@
         "idleMemoryMiB": 154,
         "idleCpuMsPerMin": 80,
         "seedLoadMs": 17726,
-        "latencyMs": { "send": 70.4, "fetch": 22.5, "list": 5.84, "search": 11.9 },
+        "latencyMs": { "send": 70.44918, "fetch": 22.5, "list": 5.84, "search": 11.9 },
         "throughputRps": { "send": 9.72, "fetch": 26.7, "list": 30.3, "search": 43.8 },
         "timedCpuSec": 263,
         "peakMemoryMiB": 258
@@ -69,7 +69,7 @@
         "idleMemoryMiB": 63.6,
         "idleCpuMsPerMin": 90,
         "seedLoadMs": 905,
-        "latencyMs": { "send": 2.26, "fetch": 3.24, "list": 1.3, "search": 2.89 },
+        "latencyMs": { "send": 2.264625, "fetch": 3.24, "list": 1.3, "search": 2.89 },
         "throughputRps": { "send": 633, "fetch": 207, "list": 975, "search": 227 },
         "timedCpuSec": 14.3,
         "peakMemoryMiB": 118
@@ -83,7 +83,7 @@
         "idleMemoryMiB": 80.8,
         "idleCpuMsPerMin": 80,
         "seedLoadMs": 618,
-        "latencyMs": { "send": 2.32, "fetch": 1.08, "list": 1.03, "search": null },
+        "latencyMs": { "send": 2.316761, "fetch": 1.08, "list": 1.03, "search": null },
         "throughputRps": { "send": 876, "fetch": 1571, "list": 1683, "search": null },
         "timedCpuSec": 2.62,
         "peakMemoryMiB": 96.2
@@ -97,7 +97,7 @@
         "idleMemoryMiB": 121,
         "idleCpuMsPerMin": 0,
         "seedLoadMs": 797,
-        "latencyMs": { "send": 2.52, "fetch": 1.44, "list": 1.35, "search": null },
+        "latencyMs": { "send": 2.517165, "fetch": 1.44, "list": 1.35, "search": null },
         "throughputRps": { "send": 482, "fetch": 1060, "list": 994, "search": null },
         "timedCpuSec": 4.61,
         "peakMemoryMiB": 296

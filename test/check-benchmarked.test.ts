@@ -204,6 +204,14 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
       benchDoc.replace("80 ms/min (2.0×)", "80 ms/min (2.1×)"),
     ],
     [
+      "Summary exact Rust send p50 ratio off by 1",
+      benchDoc.replace("38.6 ms (84×)", "38.6 ms (85×)"),
+    ],
+    [
+      "Summary exact agent-inbox send p50 ratio off by 0.1",
+      benchDoc.replace("2.26 ms (5.0×)", "2.26 ms (4.9×)"),
+    ],
+    [
       "Summary malformed decimal multiplier",
       benchDoc.replace("190 MiB (5.9×)", "190 MiB (4.1.0×)"),
     ],
@@ -303,7 +311,7 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(missingDisclosure.stderr.toString()).toContain("benchmarked.json is absent");
   writeFileSync(join(dir, "README.md"), readmeOriginal);
 
-  // With --record: records version and HEAD:src tree and enforces both + doc drift.
+  // With --record: refuses to certify a historical campaign whose commit/src tree does not match HEAD:src.
   execFileSync("git", ["init", "-q"], { cwd: dir });
   execFileSync("git", ["add", "src/index.ts"], { cwd: dir });
   execFileSync(
@@ -311,6 +319,34 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
     ["-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "init"],
     { cwd: dir },
   );
+
+  const mismatchedRecord = Bun.spawnSync([
+    process.execPath,
+    join(dir, "bench", "check-benchmarked.ts"),
+    "--record",
+  ]);
+  expect(mismatchedRecord.exitCode).toBe(1);
+  expect(mismatchedRecord.stderr.toString()).toContain("cannot record benchmarks");
+
+  // Bind the fixture campaign commit and docs to the fixture HEAD commit so --record matches HEAD:src.
+  const headCommit = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+    cwd: dir,
+  }).trim();
+  const headShort = headCommit.slice(0, 7);
+  const summaryPath = join(dir, "bench", "results", "summary.json");
+  const summaryJson = JSON.parse(readFileSync(summaryPath, "utf8"));
+  summaryJson.comparison.commit = headCommit;
+  summaryJson.comparison.commitShort = headShort;
+  writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
+  const readmeMatched = readmeOriginal
+    .replaceAll(exp.commit, headCommit)
+    .replaceAll(exp.commitShort, headShort);
+  const benchMatched = readFileSync(join(dir, "docs", "benchmarks.md"), "utf8")
+    .replaceAll(exp.commit, headCommit)
+    .replaceAll(exp.commitShort, headShort);
+  writeFileSync(join(dir, "README.md"), readmeMatched);
+  writeFileSync(join(dir, "docs", "benchmarks.md"), benchMatched);
 
   const rec = Bun.spawnSync([
     process.execPath,
@@ -326,13 +362,31 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(pass.stdout.toString()).toContain("headline figures match");
 
   // Stale README still fails even when benchmarked.json matches.
-  writeFileSync(join(dir, "README.md"), makeStaleReadme(exp));
+  writeFileSync(
+    join(dir, "README.md"),
+    readmeMatched.replace(
+      `a send took ${exp.lead.sendMs} ms`,
+      `a send took ${bumpDecimal(exp.lead.sendMs)} ms`,
+    ),
+  );
   const stale = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(stale.exitCode).toBe(1);
   expect(stale.stderr.toString()).toContain("README.md lead headline");
 
+  // Replacing campaign summary after recording invalidates verification.
+  writeFileSync(join(dir, "README.md"), readmeMatched);
+  const originalSummaryText = readFileSync(summaryPath, "utf8");
+  summaryJson.comparison.rpsRoundVariationPct = 30;
+  writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
+  const changedCampaign = Bun.spawnSync([
+    process.execPath,
+    join(dir, "bench", "check-benchmarked.ts"),
+  ]);
+  expect(changedCampaign.exitCode).toBe(1);
+  expect(changedCampaign.stderr.toString()).toContain("last recorded for version 0.11.1");
+  writeFileSync(summaryPath, originalSummaryText);
+
   // Version bump invalidates recorded benchmarked.json.
-  writeFileSync(join(dir, "README.md"), readmeOriginal);
   writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.12.0" }) + "\n");
   const bumped = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(bumped.exitCode).toBe(1);

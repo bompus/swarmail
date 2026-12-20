@@ -3,6 +3,7 @@
 //   directly against bench/results/summary.json (wired into `bun run check` and CI).
 // - `bun bench/check-benchmarked.ts --record` stores the package version and git tree of src/ in bench/results/benchmarked.json.
 // - `bun bench/check-benchmarked.ts` runs both the release provenance check and the doc-drift check (used by release.yml).
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -68,6 +69,8 @@ interface RatioSpec {
   num: number;
   den: number;
   exact?: boolean;
+  numHalf?: number;
+  denHalf?: number;
 }
 
 /** Half-ULP uncertainty of a 3-significant-figure recorded value in docs/benchmarks.md. */
@@ -83,6 +86,13 @@ const halfUlp = (v: number): number => {
   }
   return 0.5;
 };
+
+/** SHA-256 digest of bench/results/summary.json to bind a recorded benchmark proof to its campaign data. */
+function summaryDigest(rootDir: string): string {
+  return createHash("sha256")
+    .update(readFileSync(join(rootDir, "bench", "results", "summary.json")))
+    .digest("hex");
+}
 
 /** Return tracked modifications and untracked files under src/. */
 function findDirtySourceFiles(rootDir: string): string[] {
@@ -385,8 +395,8 @@ export function checkDocNumbers(opts: {
     }
     const shownText = m[1];
     const shown = Number(shownText);
-    const numHalf = ratioSpec.exact ? 0 : halfUlp(ratioSpec.num);
-    const denHalf = ratioSpec.exact ? 0 : halfUlp(ratioSpec.den);
+    const numHalf = ratioSpec.exact ? 0 : (ratioSpec.numHalf ?? halfUlp(ratioSpec.num));
+    const denHalf = ratioSpec.exact ? 0 : (ratioSpec.denHalf ?? halfUlp(ratioSpec.den));
     const lo = (ratioSpec.num - numHalf) / (ratioSpec.den + denHalf);
     const hi = (ratioSpec.num + numHalf) / (ratioSpec.den - denHalf);
     const isInteger = !shownText.includes(".");
@@ -537,7 +547,12 @@ export function checkDocNumbers(opts: {
     {
       rowLabel: "Startup to healthy (hyperfine)",
       field: "startup",
-      ratio: (s) => ({ num: s.startupHyperfineMs.mean, den: swarmailRaw.startupHyperfineMs.mean }),
+      ratio: (s) => ({
+        num: s.startupHyperfineMs.mean,
+        den: swarmailRaw.startupHyperfineMs.mean,
+        numHalf: 0.05,
+        denHalf: 0.05,
+      }),
     },
     {
       rowLabel: "Ready, timed in-process",
@@ -565,7 +580,11 @@ export function checkDocNumbers(opts: {
     {
       rowLabel: "Send, p50",
       field: "sendMs",
-      ratio: (s) => ({ num: s.latencyMs.send, den: swarmailRaw.latencyMs.send }),
+      ratio: (s) => ({
+        num: s.latencyMs.send,
+        den: swarmailRaw.latencyMs.send,
+        exact: true,
+      }),
     },
     {
       rowLabel: "Fetch inbox, p50",
@@ -664,12 +683,21 @@ export function checkReleaseBenchmarkGate(opts: {
     const recorded = JSON.parse(readFileSync(recordedFile, "utf8")) as {
       version?: string;
       srcTree?: string;
+      comparisonCommit?: string;
+      summarySha256?: string;
       date?: string;
     };
-    if (recorded.version !== version || recorded.srcTree !== srcTree) {
+    const summary = readSummary(rootDir);
+    const currentDigest = summaryDigest(rootDir);
+    if (
+      recorded.version !== version ||
+      recorded.srcTree !== srcTree ||
+      recorded.comparisonCommit !== summary.comparison.commit ||
+      recorded.summarySha256 !== currentDigest
+    ) {
       return {
         ok: false,
-        message: `the benchmarks were last recorded for version ${recorded.version}, src tree ${recorded.srcTree}; this is version ${version}, src tree ${srcTree}. Re-run them, then \`bun bench/check-benchmarked.ts --record\``,
+        message: `the benchmarks were last recorded for version ${recorded.version}, src tree ${recorded.srcTree}, campaign ${recorded.comparisonCommit ?? "none"}; current state is version ${version}, src tree ${srcTree}, campaign ${summary.comparison.commit}. Re-run them, then \`bun bench/check-benchmarked.ts --record\``,
       };
     }
     const dirtySrc = findDirtySourceFiles(rootDir);
@@ -734,12 +762,43 @@ function main() {
       encoding: "utf8",
       cwd: rootDir,
     }).trim();
+    const summary = readSummary(rootDir);
+    let measuredSrcTree: string;
+    try {
+      measuredSrcTree = execFileSync("git", ["rev-parse", `${summary.comparison.commit}:src`], {
+        encoding: "utf8",
+        cwd: rootDir,
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+    } catch {
+      console.error(
+        `cannot record benchmarks: comparison commit ${summary.comparison.commit} from bench/results/summary.json is not resolvable in git`,
+      );
+      process.exit(1);
+    }
+    if (measuredSrcTree !== srcTree) {
+      console.error(
+        `cannot record benchmarks: HEAD:src (${srcTree}) does not match measured campaign ${summary.comparison.commit}:src (${measuredSrcTree})`,
+      );
+      process.exit(1);
+    }
     writeFileSync(
       file,
-      JSON.stringify({ version, srcTree, date: new Date().toISOString().slice(0, 10) }, null, 2) +
-        "\n",
+      JSON.stringify(
+        {
+          version,
+          srcTree,
+          comparisonCommit: summary.comparison.commit,
+          summarySha256: summaryDigest(rootDir),
+          date: new Date().toISOString().slice(0, 10),
+        },
+        null,
+        2,
+      ) + "\n",
     );
-    console.log(`recorded version ${version}, src tree ${srcTree}`);
+    console.log(
+      `recorded version ${version}, src tree ${srcTree}, campaign ${summary.comparison.commitShort}`,
+    );
     return;
   }
 
