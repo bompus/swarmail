@@ -7,7 +7,7 @@ import { publicProblems, readable } from "../scripts/check-public.ts";
 import { IMAGES, STALE_SCOPE, TAGLINE, assetText } from "../scripts/lib/brand.ts";
 
 const roots: string[] = [];
-const npmBanner = `<picture><source srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.png"><img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.png" alt="swarmail: ${TAGLINE}"></picture>`;
+const npmBanner = `<picture><source srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=1"><img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=1" alt="swarmail: ${TAGLINE}"></picture>`;
 afterEach(() => {
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true });
@@ -91,9 +91,9 @@ test("names a README banner whose alt text differs from the tagline", () => {
 test.each([
   "# swarmail-mcp",
   `<img alt="swarmail: ${TAGLINE}">`,
-  `<picture><source srcset="../../docs/assets/banner-dark.png"><img src="../../docs/assets/banner-light.png" alt="swarmail: ${TAGLINE}"></picture>`,
-  npmBanner.replace("banner-light.png", "missing.png"),
-  npmBanner.replace("banner-dark.png", "missing.png"),
+  `<picture><source srcset="../../docs/assets/banner-dark.svg"><img src="../../docs/assets/banner-light.svg" alt="swarmail: ${TAGLINE}"></picture>`,
+  npmBanner.replace("banner-light.svg", "missing.svg"),
+  npmBanner.replace("banner-dark.svg", "missing.svg"),
   npmBanner.replace(TAGLINE, "Outdated description"),
   npmBanner.replace(/<\/?picture>/g, ""),
   `<!-- ${npmBanner} -->`,
@@ -123,10 +123,10 @@ test("names rendered-asset text that differs from the tagline", () => {
 });
 
 test("an image changed after rendering, or missing, is named", () => {
-  const root = tree({ "docs/assets/banner-dark.png": "an older drawing" });
+  const root = tree({ "docs/assets/banner-dark.svg": "an older drawing" });
   rmSync(join(root, "docs/assets/social-preview.png"));
   const problems = publicProblems(root, []);
-  expect(problems.some((problem) => problem.includes("banner-dark.png"))).toBe(true);
+  expect(problems.some((problem) => problem.includes("banner-dark.svg"))).toBe(true);
   expect(problems.some((problem) => problem.includes("social-preview.png"))).toBe(true);
   expect(problems).toHaveLength(2);
 });

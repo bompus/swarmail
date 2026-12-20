@@ -1,24 +1,38 @@
 # Assets
 
-`social-preview.png` (1280 x 640) is the repository's GitHub social preview,
-the image shown when a link to the repository is shared. It is uploaded by
-hand under Settings, General, Social preview, so a change here does not reach
-GitHub by itself. When the banner (`banner-dark.png`, `banner-light.png`)
-changes, remake this image to match and upload it again.
+All banner artwork is generated from
+[`scripts/make-banners.mjs`](../../scripts/make-banners.mjs) using the copy in
+[`scripts/lib/brand.ts`](../../scripts/lib/brand.ts):
 
-`scripts/render-assets.ts` renders both banners and the social preview from one
-template, so a change to the name, tagline or chips reaches all three. It needs
-a Chrome or Chromium binary and the Lato font:
+- `banner-dark.svg` and `banner-light.svg` (1280 × 320 viewBox) are the
+  dual-theme SVG banners at the top of the README and `packages/mcp-relay/README.md`.
+- `social-preview.svg` (1280 × 640 viewBox) is the vector source for GitHub's
+  social preview image.
+- `social-preview.png` (1280 × 640) is the raster export uploaded by hand under
+  Settings, General, Social preview (a change here does not reach GitHub by
+  itself; remake and upload it whenever the banner changes).
+
+Regenerate the SVG banners (zero external dependencies):
 
 ```bash
-CHROME=/path/to/chrome bun scripts/render-assets.ts
+bun scripts/make-banners.mjs
 ```
 
-It also writes `source.json`: the tagline, chips and facts the images show, from
-`scripts/lib/brand.ts`, and a hash of each image. `bun run check` fails when
-that text no longer matches `brand.ts` or an image no longer matches its hash,
-so changing the text or an image without rerunning the renderer is caught.
+Regenerate the SVG banners, `social-preview.png`, and `source.json` (requires
+`rsvg-convert`, `resvg`, or headless Chrome/Chromium via `CHROME_BIN`, `CHROME`,
+or `PATH`):
 
-It renders the social preview pixel for pixel like the committed file. The
-banners were first rendered through Playwright, so a rerun redraws their text
-edges slightly differently (about 1.4% of their pixels).
+```bash
+bun scripts/make-banners.mjs --png
+```
+
+`source.json` records the brand text from `scripts/lib/brand.ts` and a SHA-256
+digest of each generated asset. `bun run check` fails when the text or any asset
+drifts.
+
+The dual-theme benchmark charts (`docs/benchmark-dark.svg` and
+`docs/benchmark-light.svg`) are generated from `bench/results/summary.json`:
+
+```bash
+bun bench/make-assets.ts
+```

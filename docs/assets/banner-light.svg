@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="swarmail-banner-light-title swarmail-banner-light-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="swarmail-banner-light-title">swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
+  <desc id="swarmail-banner-light-desc">swarmail banner: Mail between coding-agent sessions, on one machine or across machines — MCP server, Threaded inbox and search, File reservations, Wake on mail.</desc>
+  <defs>
+    <linearGradient id="swarmail-banner-light-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#eef6f8"/>
+    </linearGradient>
+    <radialGradient id="swarmail-banner-light-glow-a" cx="88%" cy="8%" r="52%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="swarmail-banner-light-glow-b" cx="4%" cy="96%" r="54%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="swarmail-banner-light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0f172a" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="swarmail-banner-light-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="swarmail-banner-light-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#swarmail-banner-light-bg)"/>
+  <rect width="1280" height="320" fill="url(#swarmail-banner-light-grid)"/>
+  <rect width="1280" height="320" fill="url(#swarmail-banner-light-glow-a)"/>
+  <rect width="1280" height="320" fill="url(#swarmail-banner-light-glow-b)"/>
+  <g aria-hidden="true" transform="translate(72, 86) scale(2.3125)">
+    <rect x="6" y="14" width="52" height="36" rx="7" fill="none" stroke="url(#swarmail-banner-light-mark)" stroke-width="4.5"/>
+    <path d="M9 18 L32 35 L55 18" fill="none" stroke="url(#swarmail-banner-light-mark)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="54" cy="14" r="7" fill="#0d9488"/>
+  </g>
+  <text x="262" y="136" font-size="76" font-weight="900" letter-spacing="-1.5" fill="url(#swarmail-banner-light-brand)">swarmail</text>
+  <text x="264" y="178" font-size="26" font-weight="400" fill="#334155">Mail between coding-agent sessions, on one machine or across machines</text>
+  <rect x="264" y="204" width="125" height="36" rx="18" fill="rgba(255, 255, 255, 0.85)" stroke="#475569" stroke-opacity="0.42" stroke-width="1.3"/>
+  <text x="326.5" y="228" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">MCP server</text>
+  <rect x="401" y="204" width="259" height="36" rx="18" fill="rgba(255, 255, 255, 0.85)" stroke="#475569" stroke-opacity="0.42" stroke-width="1.3"/>
+  <text x="530.5" y="228" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">Threaded inbox and search</text>
+  <rect x="672" y="204" width="188" height="36" rx="18" fill="rgba(255, 255, 255, 0.85)" stroke="#475569" stroke-opacity="0.42" stroke-width="1.3"/>
+  <text x="766" y="228" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">File reservations</text>
+  <rect x="872" y="204" width="143" height="36" rx="18" fill="rgba(255, 255, 255, 0.85)" stroke="#475569" stroke-opacity="0.42" stroke-width="1.3"/>
+  <text x="943.5" y="228" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">Wake on mail</text>
+</svg>

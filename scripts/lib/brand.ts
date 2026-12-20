@@ -10,8 +10,13 @@ export const CHIPS = [
 ];
 export const FACTS = "One Bun binary · SQLite · localhost by default · MIT";
 
-/** The rendered images, relative to docs/assets/. */
-export const IMAGES = ["banner-dark.png", "banner-light.png", "social-preview.png"];
+/** The generated banner and social preview assets, relative to docs/assets/. */
+export const IMAGES = [
+  "banner-dark.svg",
+  "banner-light.svg",
+  "social-preview.svg",
+  "social-preview.png",
+];
 
 /**
  * Wording from when Swarmail served one machine only, matched across line breaks. `bun run check` rejects it in
@@ -59,6 +64,6 @@ export const PUBLIC_PATHS = [
   ".cursor-plugin",
 ];
 
-/** What scripts/render-assets.ts writes beside the images: the text they show and a hash of each image. */
+/** What scripts/make-banners.mjs writes beside the images: the text they show and a hash of each image. */
 export const ASSET_SOURCE = "docs/assets/source.json";
 export const assetText = () => ({ name: NAME, tagline: TAGLINE, chips: CHIPS, facts: FACTS });

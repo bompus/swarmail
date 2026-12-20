@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="swarmail-social-preview-title swarmail-social-preview-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="swarmail-social-preview-title">swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
+  <desc id="swarmail-social-preview-desc">swarmail banner: Mail between coding-agent sessions, on one machine or across machines — MCP server, Threaded inbox and search, File reservations, Wake on mail. One Bun binary · SQLite · localhost by default · MIT.</desc>
+  <defs>
+    <linearGradient id="swarmail-social-preview-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b18"/>
+      <stop offset="55%" stop-color="#0a1024"/>
+      <stop offset="100%" stop-color="#081220"/>
+    </linearGradient>
+    <radialGradient id="swarmail-social-preview-glow-a" cx="88%" cy="8%" r="52%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="swarmail-social-preview-glow-b" cx="4%" cy="96%" r="54%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="swarmail-social-preview-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="swarmail-social-preview-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="swarmail-social-preview-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#swarmail-social-preview-bg)"/>
+  <rect width="1280" height="640" fill="url(#swarmail-social-preview-grid)"/>
+  <rect width="1280" height="640" fill="url(#swarmail-social-preview-glow-a)"/>
+  <rect width="1280" height="640" fill="url(#swarmail-social-preview-glow-b)"/>
+  <g aria-hidden="true" transform="translate(96, 62) scale(1.8438)">
+    <rect x="6" y="14" width="52" height="36" rx="7" fill="none" stroke="url(#swarmail-social-preview-mark)" stroke-width="4.5"/>
+    <path d="M9 18 L32 35 L55 18" fill="none" stroke="url(#swarmail-social-preview-mark)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="54" cy="14" r="7" fill="#5eead4"/>
+  </g>
+  <text x="94" y="294" font-size="110" font-weight="900" letter-spacing="-2.2" fill="url(#swarmail-social-preview-brand)">swarmail</text>
+  <text x="96" y="356" font-size="38" font-weight="400" fill="#c0c9e0">Mail between coding-agent sessions,</text>
+  <text x="96" y="404" font-size="38" font-weight="400" fill="#c0c9e0">on one machine or across machines</text>
+  <rect x="96" y="452" width="164" height="46" rx="23" fill="rgba(255, 255, 255, 0.05)" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
+  <text x="178" y="482" font-size="21" font-weight="600" fill="#e2e8f0" text-anchor="middle">MCP server</text>
+  <rect x="274" y="452" width="340" height="46" rx="23" fill="rgba(255, 255, 255, 0.05)" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
+  <text x="444" y="482" font-size="21" font-weight="600" fill="#e2e8f0" text-anchor="middle">Threaded inbox and search</text>
+  <rect x="628" y="452" width="246" height="46" rx="23" fill="rgba(255, 255, 255, 0.05)" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
+  <text x="751" y="482" font-size="21" font-weight="600" fill="#e2e8f0" text-anchor="middle">File reservations</text>
+  <rect x="888" y="452" width="187" height="46" rx="23" fill="rgba(255, 255, 255, 0.05)" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
+  <text x="981.5" y="482" font-size="21" font-weight="600" fill="#e2e8f0" text-anchor="middle">Wake on mail</text>
+  <text x="96" y="576" font-size="22" font-weight="400" fill="#94a3b8">One Bun binary · SQLite · localhost by default · MIT</text>
+  <text x="1184" y="576" font-size="22" font-weight="700" fill="#d8e0f5" text-anchor="end">github.com/bompus/swarmail</text>
+</svg>
