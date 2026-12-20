@@ -200,6 +200,28 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
       ),
     ],
     [
+      "Summary exact Idle CPU ratio off by 0.1",
+      benchDoc.replace("80 ms/min (2.0×)", "80 ms/min (2.1×)"),
+    ],
+    [
+      "Summary malformed decimal multiplier",
+      benchDoc.replace("190 MiB (5.9×)", "190 MiB (4.1.0×)"),
+    ],
+    [
+      "Summary unexpected multiplier on Swarmail baseline",
+      benchDoc.replace(
+        `| Startup to healthy (hyperfine) | ${swarmail.startup}`,
+        `| Startup to healthy (hyperfine) | ${swarmail.startup} (9×)`,
+      ),
+    ],
+    [
+      "Summary unexpected multiplier on unavailable search",
+      benchDoc.replace(
+        "no search tool     | no search tool",
+        "no search tool (2.0×) | no search tool",
+      ),
+    ],
+    [
       "Summary missing row",
       benchDoc.replace("| Startup to healthy (hyperfine) |", "| Startup removed |"),
     ],
@@ -316,10 +338,37 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(bumped.exitCode).toBe(1);
   expect(bumped.stderr.toString()).toContain("last recorded for version 0.11.1");
 
-  // Uncommitted edits to src/ invalidate recorded benchmarked.json even when HEAD:src matches.
+  // Uncommitted edits to src/ invalidate recorded benchmarked.json and block --record without overwriting it.
   writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.11.1" }) + "\n");
+  const priorRecord = readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8");
   writeFileSync(join(dir, "src", "index.ts"), "export const ok = false;\n");
+  const dirtyRecord = Bun.spawnSync([
+    process.execPath,
+    join(dir, "bench", "check-benchmarked.ts"),
+    "--record",
+  ]);
+  expect(dirtyRecord.exitCode).toBe(1);
+  expect(dirtyRecord.stderr.toString()).toContain("cannot record benchmarks");
+  expect(readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8")).toBe(priorRecord);
   const dirty = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(dirty.exitCode).toBe(1);
-  expect(dirty.stderr.toString()).toContain("uncommitted changes in src/");
+  expect(dirty.stderr.toString()).toContain("uncommitted or untracked changes in src/");
+
+  // Untracked source files (e.g. src/main.ts) also block --record and invalidate verification.
+  execFileSync("git", ["checkout", "--", "src/index.ts"], { cwd: dir });
+  writeFileSync(join(dir, "src", "main.ts"), "export const entry = true;\n");
+  const untrackedRecord = Bun.spawnSync([
+    process.execPath,
+    join(dir, "bench", "check-benchmarked.ts"),
+    "--record",
+  ]);
+  expect(untrackedRecord.exitCode).toBe(1);
+  expect(untrackedRecord.stderr.toString()).toContain("cannot record benchmarks");
+  expect(readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8")).toBe(priorRecord);
+  const untrackedCheck = Bun.spawnSync([
+    process.execPath,
+    join(dir, "bench", "check-benchmarked.ts"),
+  ]);
+  expect(untrackedCheck.exitCode).toBe(1);
+  expect(untrackedCheck.stderr.toString()).toContain("uncommitted or untracked changes in src/");
 });

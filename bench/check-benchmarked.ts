@@ -64,6 +64,36 @@ export interface BenchmarkSummary {
   };
 }
 
+interface RatioSpec {
+  num: number;
+  den: number;
+  exact?: boolean;
+}
+
+/** Half-ULP uncertainty of a 3-significant-figure recorded value in docs/benchmarks.md. */
+const halfUlp = (v: number): number => {
+  if (v < 1) {
+    return 0.0005;
+  }
+  if (v < 10) {
+    return 0.005;
+  }
+  if (v < 100) {
+    return 0.05;
+  }
+  return 0.5;
+};
+
+/** Return tracked modifications and untracked files under src/. */
+function findDirtySourceFiles(rootDir: string): string[] {
+  return execFileSync("git", ["status", "--porcelain", "--untracked-files=all", "--", "src"], {
+    encoding: "utf8",
+    cwd: rootDir,
+  })
+    .trimEnd()
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0);
+}
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const collapseWs = (s: string) => s.replace(/\s+/g, " ");
 const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -326,33 +356,51 @@ export function checkDocNumbers(opts: {
     }
   };
 
-  /** Match a Summary cell: exact measured value plus optional multiplier consistent with Swarmail's baseline. */
+  /** Match a Summary cell: exact measured value, plus a strictly validated multiplier when applicable. */
   const expectSummaryCell = (
     label: string,
     cell: string | undefined,
     expectedValue: string,
-    expectedRatio?: number | null,
+    ratioSpec?: RatioSpec | null,
   ) => {
     if (cell === undefined) {
       errors.push(`${label}: missing cell (expected ${JSON.stringify(expectedValue)})`);
       return;
     }
-    const re = new RegExp(`^${escapeRe(expectedValue)}(?: \\(([\\d.]+)×\\)†?)?$`);
+    if (ratioSpec == null) {
+      if (cell !== expectedValue) {
+        errors.push(
+          `${label}: got ${JSON.stringify(cell)}, expected ${JSON.stringify(expectedValue)}`,
+        );
+      }
+      return;
+    }
+    const re = new RegExp(`^${escapeRe(expectedValue)} \\((\\d+(?:\\.\\d+)?)×\\)†?$`);
     const m = re.exec(cell);
-    if (!m) {
+    if (!m?.[1]) {
       errors.push(
-        `${label}: got ${JSON.stringify(cell)}, expected prefix ${JSON.stringify(expectedValue)}`,
+        `${label}: got ${JSON.stringify(cell)}, expected ${JSON.stringify(expectedValue)} with valid multiplier`,
       );
       return;
     }
-    if (expectedRatio != null && m[1] !== undefined) {
-      const shown = Number(m[1]);
-      const tol = expectedRatio >= 10 ? 1.1 : 0.11;
-      if (Math.abs(shown - expectedRatio) > tol) {
-        errors.push(
-          `${label}: multiplier ${m[1]}× drifts from computed ${expectedRatio.toFixed(1)}×`,
-        );
-      }
+    const shownText = m[1];
+    const shown = Number(shownText);
+    const numHalf = ratioSpec.exact ? 0 : halfUlp(ratioSpec.num);
+    const denHalf = ratioSpec.exact ? 0 : halfUlp(ratioSpec.den);
+    const lo = (ratioSpec.num - numHalf) / (ratioSpec.den + denHalf);
+    const hi = (ratioSpec.num + numHalf) / (ratioSpec.den - denHalf);
+    const isInteger = !shownText.includes(".");
+    if ((shown >= 10 && !isInteger) || (shown < 10 && !/^\d+\.\d$/.test(shownText))) {
+      errors.push(
+        `${label}: multiplier ${shownText}× has unexpected precision for ratio ${(ratioSpec.num / ratioSpec.den).toFixed(2)}×`,
+      );
+      return;
+    }
+    const halfStep = shown >= 10 ? 0.5 : 0.05;
+    if (shown + halfStep < lo - 1e-9 || shown - halfStep > hi + 1e-9) {
+      errors.push(
+        `${label}: multiplier ${shownText}× outside input-precision interval [${lo.toFixed(2)}×, ${hi.toFixed(2)}×]`,
+      );
     }
   };
 
@@ -484,48 +532,50 @@ export function checkDocNumbers(opts: {
   const summaryRows: Array<{
     rowLabel: string;
     field: keyof (typeof exp.benchServers)[number];
-    ratio: (srv: ServerMetrics) => number | null;
+    ratio: (srv: ServerMetrics) => RatioSpec | null;
   }> = [
     {
       rowLabel: "Startup to healthy (hyperfine)",
       field: "startup",
-      ratio: (s) => s.startupHyperfineMs.mean / swarmailRaw.startupHyperfineMs.mean,
+      ratio: (s) => ({ num: s.startupHyperfineMs.mean, den: swarmailRaw.startupHyperfineMs.mean }),
     },
     {
       rowLabel: "Ready, timed in-process",
       field: "ready",
-      ratio: (s) => s.readyInProcessMs / swarmailRaw.readyInProcessMs,
+      ratio: (s) => ({ num: s.readyInProcessMs, den: swarmailRaw.readyInProcessMs }),
     },
     {
       rowLabel: "Idle memory (RSS)",
       field: "idleMem",
-      ratio: (s) => s.idleMemoryMiB / swarmailRaw.idleMemoryMiB,
+      ratio: (s) => ({ num: s.idleMemoryMiB, den: swarmailRaw.idleMemoryMiB }),
     },
     {
       rowLabel: "Idle CPU",
       field: "idleCpu",
       ratio: (s) =>
-        s.idleCpuMsPerMin === 0 ? null : s.idleCpuMsPerMin / swarmailRaw.idleCpuMsPerMin,
+        s.idleCpuMsPerMin === 0
+          ? null
+          : { num: s.idleCpuMsPerMin, den: swarmailRaw.idleCpuMsPerMin, exact: true },
     },
     {
       rowLabel: "Load 250 seed messages",
       field: "seedLoad",
-      ratio: (s) => s.seedLoadMs / swarmailRaw.seedLoadMs,
+      ratio: (s) => ({ num: s.seedLoadMs, den: swarmailRaw.seedLoadMs }),
     },
     {
       rowLabel: "Send, p50",
       field: "sendMs",
-      ratio: (s) => s.latencyMs.send / swarmailRaw.latencyMs.send,
+      ratio: (s) => ({ num: s.latencyMs.send, den: swarmailRaw.latencyMs.send }),
     },
     {
       rowLabel: "Fetch inbox, p50",
       field: "fetchMs",
-      ratio: (s) => s.latencyMs.fetch / swarmailRaw.latencyMs.fetch,
+      ratio: (s) => ({ num: s.latencyMs.fetch, den: swarmailRaw.latencyMs.fetch }),
     },
     {
       rowLabel: "List agents, p50",
       field: "listMs",
-      ratio: (s) => s.latencyMs.list / swarmailRaw.latencyMs.list,
+      ratio: (s) => ({ num: s.latencyMs.list, den: swarmailRaw.latencyMs.list }),
     },
     {
       rowLabel: "Search, p50",
@@ -533,22 +583,22 @@ export function checkDocNumbers(opts: {
       ratio: (s) =>
         s.latencyMs.search === null || swarmailRaw.latencyMs.search === null
           ? null
-          : s.latencyMs.search / swarmailRaw.latencyMs.search,
+          : { num: s.latencyMs.search, den: swarmailRaw.latencyMs.search },
     },
     {
       rowLabel: "Send, 8 clients",
       field: "sendRps",
-      ratio: (s) => swarmailRaw.throughputRps.send / s.throughputRps.send,
+      ratio: (s) => ({ num: swarmailRaw.throughputRps.send, den: s.throughputRps.send }),
     },
     {
       rowLabel: "Fetch inbox, 8 clients",
       field: "fetchRps",
-      ratio: (s) => swarmailRaw.throughputRps.fetch / s.throughputRps.fetch,
+      ratio: (s) => ({ num: swarmailRaw.throughputRps.fetch, den: s.throughputRps.fetch }),
     },
     {
       rowLabel: "List agents, 8 clients",
       field: "listRps",
-      ratio: (s) => swarmailRaw.throughputRps.list / s.throughputRps.list,
+      ratio: (s) => ({ num: swarmailRaw.throughputRps.list, den: s.throughputRps.list }),
     },
     {
       rowLabel: "Search, 8 clients",
@@ -556,17 +606,17 @@ export function checkDocNumbers(opts: {
       ratio: (s) =>
         s.throughputRps.search === null || swarmailRaw.throughputRps.search === null
           ? null
-          : swarmailRaw.throughputRps.search / s.throughputRps.search,
+          : { num: swarmailRaw.throughputRps.search, den: s.throughputRps.search },
     },
     {
       rowLabel: "CPU for the timed calls",
       field: "timedCpu",
-      ratio: (s) => s.timedCpuSec / swarmailRaw.timedCpuSec,
+      ratio: (s) => ({ num: s.timedCpuSec, den: swarmailRaw.timedCpuSec }),
     },
     {
       rowLabel: "Peak memory (RSS)",
       field: "peakMem",
-      ratio: (s) => s.peakMemoryMiB / swarmailRaw.peakMemoryMiB,
+      ratio: (s) => ({ num: s.peakMemoryMiB, den: swarmailRaw.peakMemoryMiB }),
     },
   ];
 
@@ -622,17 +672,11 @@ export function checkReleaseBenchmarkGate(opts: {
         message: `the benchmarks were last recorded for version ${recorded.version}, src tree ${recorded.srcTree}; this is version ${version}, src tree ${srcTree}. Re-run them, then \`bun bench/check-benchmarked.ts --record\``,
       };
     }
-    const dirtySrc = execFileSync("git", ["status", "--porcelain", "--", "src"], {
-      encoding: "utf8",
-      cwd: rootDir,
-    })
-      .trimEnd()
-      .split(/\r?\n/)
-      .filter((line) => line.length > 0 && !line.startsWith("??"));
+    const dirtySrc = findDirtySourceFiles(rootDir);
     if (dirtySrc.length > 0) {
       return {
         ok: false,
-        message: `uncommitted changes in src/ invalidate recorded benchmarks:\n  ${dirtySrc.join("\n  ")}`,
+        message: `uncommitted or untracked changes in src/ invalidate recorded benchmarks:\n  ${dirtySrc.join("\n  ")}`,
       };
     }
     return { ok: true, message: `benchmarks recorded for version ${version} (${recorded.date})` };
@@ -675,6 +719,13 @@ function main() {
   }
 
   if (args.has("--record")) {
+    const dirtySrc = findDirtySourceFiles(rootDir);
+    if (dirtySrc.length > 0) {
+      console.error(
+        `cannot record benchmarks while src/ has uncommitted or untracked changes:\n  ${dirtySrc.join("\n  ")}`,
+      );
+      process.exit(1);
+    }
     const file = join(rootDir, "bench", "results", "benchmarked.json");
     const { version } = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {
       version: string;
