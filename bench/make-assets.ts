@@ -13,6 +13,7 @@ interface ChartServerInput {
   startupHyperfineMs?: { mean?: number | null };
   idleMemoryMiB?: number | null;
   latencyMs?: { send?: number | null; search?: number | null };
+  throughputRps?: { search?: number | null };
 }
 
 export interface ChartSummaryInput {
@@ -86,7 +87,7 @@ function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
   const makeRows = (
     pick: (s: ChartServerInput & { id: string }) => number | null,
     fmtVal: (v: number) => string,
-    missingLabel: string,
+    missingLabel: string | ((s: ChartServerInput & { id: string }) => string),
   ): ChartRow[] => {
     const base = pick(swarmail);
     const present = servers
@@ -107,7 +108,7 @@ function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
       ...missing.map((s) => ({
         label: s.benchName,
         value: null,
-        valueLabel: missingLabel,
+        valueLabel: typeof missingLabel === "function" ? missingLabel(s) : missingLabel,
         ours: s.id === "swarmail",
         ratioLabel: null,
       })),
@@ -129,7 +130,10 @@ function buildPanels(summary: BenchmarkSummary | ChartSummaryInput): {
     rows: makeRows(
       (s) => finiteOrNull(s.latencyMs?.search),
       (v) => `${fmtReadmeShort(v)} ms`,
-      "no search tool",
+      (s) =>
+        s.latencyMs?.search === null && s.throughputRps?.search === null
+          ? "no search tool"
+          : "not measured",
     ),
   };
   const startupPanel: PanelSpec = {

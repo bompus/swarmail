@@ -143,6 +143,11 @@ test("bench/make-assets.ts scopes strictly to the selected campaign and omits mi
   expect(dark).toContain("Idle RSS: 44 MiB");
   expect(dark).toContain("Bun 9.9.9, 1234567");
   expect(dark).not.toContain("Search:");
+  expect(dark).toContain("Swarmail (not measured)");
+  expect(dark).not.toContain("Swarmail (no search tool)");
+  expect(dark).toContain(">not measured</text>");
+  expect(dark).toContain("Project Relay (no search tool)");
+  expect(dark).toContain(">no search tool</text>");
   expect(dark).not.toMatch(/\bNaN\b/);
 });
 
