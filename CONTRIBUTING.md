@@ -67,7 +67,11 @@ an older result with the version it was measured on.
   If this release changed the README or `docs/usage.md`, rerun
   `evals/docs-check` (its README says how) and read the failures.
 - `docs/benchmarks.md` and the benchmark numbers and charts in the README,
-  including the list of versions they were not remeasured for.
+  including the list of versions they were not remeasured for. `bun run check:docs`
+  (included in `bun run check` and CI) verifies the headline and table figures in
+  `README.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
+  and `bun run check:benchmarked` (run by the Release workflow) also verifies
+  the release benchmark provenance.
 - Graphics in `docs/assets/` (banner, GitHub social preview, benchmark
   charts, demo recording) and their alt text. `docs/assets/README.md` says how
   the social preview reaches GitHub.

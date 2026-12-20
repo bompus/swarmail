@@ -74,6 +74,13 @@ jobs:
           chmod +x "$bin/shfmt"
           echo "$bin" >> "$GITHUB_PATH"
       - run: bun run check
+      - name: Check benchmark provenance and doc drift
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && ! jq -e '.scripts["check:benchmarked"]' package.json >/dev/null; then
+            echo "skip check:benchmarked (legacy tag $TAG predates check:benchmarked)"
+          else
+            bun run check:benchmarked
+          fi
       - run: BUN_TEST_WORKERS=$(nproc) bun run test
 
   publish:
