@@ -128,7 +128,8 @@ with systemd included. Native Windows 10 and 11 is a
    Codex skips a hook it hasn't trusted, so trust the register hook once in
    Codex's `/hooks`.
 
-Add `--dry-run` to step 3 or 4 to preview the edits. The server has no
+Steps 3 and 4 find the installed hosts themselves and skip the rest. Add
+`--dry-run` to either to preview the edits. The server has no
 authentication on its default loopback address, so never expose that port.
 
 Start a new agent session and edit a file in a repository. The register hook
