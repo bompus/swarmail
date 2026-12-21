@@ -28,13 +28,34 @@ reply from an agent that read the old and the new text.
 
 ## Before you open a pull request
 
-1. Run the checks in the README's Development section. CI runs them too.
-   `bun run check` also runs `shellcheck` and `shfmt` on the shell scripts, so
+1. Run `bun run check` and `bun run test`. CI runs them too.
+   `bun run check` needs Bun 1.4.4 or later for `bun fmt` and `bun check`. It also runs `shellcheck` and `shfmt` on the shell scripts, so
    install both first (CI uses shellcheck 0.11.0 and shfmt 3.14.1).
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
    notice.
 3. If you changed the README or `docs/usage.md`, rerun `evals/docs-check`
    (its README says how) and read the failures.
+
+## Building
+
+`bun scripts/build.ts --if-stale` rebuilds the binary only when a source file,
+the dependency manifest or lockfile, the bytecode-order profile, the build
+script, or the Bun version changed. Restart the unit
+to load a new build.
+
+The build passes `scripts/swarmail.order` to Bun's `--bytecode-order` (Bun 1.4.3 or later; earlier versions ignore it).
+After a change to what the server runs at start-up or in its common calls, record the profile again with
+`bun scripts/train-bytecode-order.ts` and commit the new file. A profile from older sources still applies, because Bun
+matches functions by a hash of their syntax.
+
+Bun's formatter checks authored Markdown, HTML, JSON, JSONC, YAML, TOML and CSS as well
+as JavaScript and TypeScript. The generated dependency lockfile stays
+excluded. Package fields and dependency maps are sorted; script order is
+preserved.
+
+[Archived validator research](https://github.com/bompus/swarmail/blob/d55186b117c66bc522f4d2b4b041cd949eb0dc73/docs/research/validators-2026-10-06.md)
+records the generated/runtime comparison, TypeBox compatibility findings and the
+limits of the measurements for the tested mail contracts.
 
 ## How changes land
 
@@ -63,7 +84,7 @@ an older result with the version it was measured on.
   reads the files it names); add a phrase there when a
   change makes a new one stale.
 - The README, including every sentence that names a version, a count or a
-  tested host, and its feature comparison.
+  tested host, and the feature comparison in `docs/benchmarks.md`.
   If this release changed the README or `docs/usage.md`, rerun
   `evals/docs-check` (its README says how) and read the failures.
 - `docs/benchmarks.md` and the benchmark numbers and charts in the README,

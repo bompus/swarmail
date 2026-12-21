@@ -108,7 +108,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const collapseWs = (s: string) => s.replace(/\s+/g, " ");
 const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");
 
-/** Two significant digits (README latency, memory, startup headlines). */
+/** Two significant digits below 10, whole numbers above (README performance table and chart text). */
 export const fmtReadmeShort = (v: number): string => {
   if (v < 1) {
     return v.toFixed(2);
@@ -119,7 +119,7 @@ export const fmtReadmeShort = (v: number): string => {
   return fmtInt(v);
 };
 
-/** README throughput table: round >= 1000 to nearest 100, exact int < 1000, 1 decimal < 10. */
+/** README sends per second: round >= 1000 to nearest 100, exact int < 1000, 1 decimal < 10. */
 export const fmtReadmeRps = (v: number): string => {
   if (v >= 1000) {
     return fmtInt(Math.round(v / 100) * 100);
@@ -190,11 +190,7 @@ export function loadExpectedFigures(rootDir: string) {
   const bySearchLatency = chartServers
     .filter((s) => s.latencyMs.search !== null)
     .sort((a, b) => (a.latencyMs.search ?? 0) - (b.latencyMs.search ?? 0));
-  const bySendRps = [...chartServers].sort((a, b) => b.throughputRps.send - a.throughputRps.send);
   const byIdleMem = [...chartServers].sort((a, b) => a.idleMemoryMiB - b.idleMemoryMiB);
-  const byStartup = [...allServers].sort(
-    (a, b) => a.startupHyperfineMs.mean - b.startupHyperfineMs.mean,
-  );
   const byStartupChart = [...chartServers].sort(
     (a, b) => a.startupHyperfineMs.mean - b.startupHyperfineMs.mean,
   );
@@ -211,12 +207,6 @@ export function loadExpectedFigures(rootDir: string) {
       finalMessages: fmtInt(comparison.workload.finalMessages),
     },
     rpsRoundVariationPct: String(comparison.rpsRoundVariationPct),
-    hyperfineWrapper: {
-      mean: comparison.hyperfineWrapperMs.mean.toFixed(1),
-      sd: comparison.hyperfineWrapperMs.sd.toFixed(1),
-      min: comparison.hyperfineWrapperMs.min.toFixed(1),
-      max: comparison.hyperfineWrapperMs.max.toFixed(1),
-    },
     lead: {
       sendMs: fmtReadmeShort(swarmail.latencyMs.send),
       searchMs: fmtReadmeShort(swarmail.latencyMs.search ?? 0),
@@ -228,33 +218,17 @@ export function loadExpectedFigures(rootDir: string) {
       normalMs: synchronous.normalSendP50Ms.toFixed(2),
       fullMs: synchronous.fullSendP50Ms.toFixed(2),
     },
-    readmeLatencyRows: bySendLatency.map((s) => ({
+    readmeRows: bySendLatency.map((s) => ({
       name: s.readmeName,
       ours: s.id === "swarmail",
-      send: fmtReadmeShort(s.latencyMs.send),
-      fetch: fmtReadmeShort(s.latencyMs.fetch),
-      search: s.latencyMs.search === null ? "—" : fmtReadmeShort(s.latencyMs.search),
-    })),
-    readmeThroughputRows: bySendRps.map((s) => ({
-      name: s.readmeName,
-      ours: s.id === "swarmail",
-      send: fmtReadmeRps(s.throughputRps.send),
-      fetch: fmtReadmeRps(s.throughputRps.fetch),
-      search: s.throughputRps.search === null ? "—" : fmtReadmeRps(s.throughputRps.search),
-    })),
-    readmeMemoryRows: byIdleMem.map((s) => ({
-      name: s.readmeName,
-      ours: s.id === "swarmail",
-      idle: fmtReadmeShort(s.idleMemoryMiB),
-      peak: fmtReadmeShort(s.peakMemoryMiB),
-    })),
-    readmeStartupRows: byStartup.map((s) => ({
-      name: s.readmeName,
-      ours: s.id === "swarmail",
-      mean: s.startupHyperfineMs.mean.toFixed(1),
-      sd: s.startupHyperfineMs.sd.toFixed(1),
-      min: s.startupHyperfineMs.min.toFixed(1),
-      max: s.startupHyperfineMs.max.toFixed(1),
+      cells: {
+        "Send p50": fmtReadmeShort(s.latencyMs.send),
+        "Search p50": s.latencyMs.search === null ? "—" : fmtReadmeShort(s.latencyMs.search),
+        "Sends/s": fmtReadmeRps(s.throughputRps.send),
+        "Idle memory": fmtReadmeShort(s.idleMemoryMiB),
+        "Idle CPU": fmtInt(s.idleCpuMsPerMin),
+        Startup: fmtReadmeShort(s.startupHyperfineMs.mean),
+      },
     })),
     chartAlt: {
       send: bySendLatency.map((s) => `${s.readmeName} ${fmtReadmeShort(s.latencyMs.send)} ms`),
@@ -417,19 +391,14 @@ export function checkDocNumbers(opts: {
     }
   };
 
-  // --- README.md lead and docs/settings.md ---
-  expectExact(
-    "README.md lead headline",
-    readmeProse,
-    `Measured before the ${exp.beforeTag} release, a send took ${exp.lead.sendMs} ms and a search ${exp.lead.searchMs} ms at the median, it started in ${exp.lead.startupMs} ms and it idled at ${exp.lead.idleMiB} MiB.`,
-  );
+  // --- docs/settings.md ---
   expectExact(
     "docs/settings.md SWARMAIL_SYNCHRONOUS row",
     collapseWs(settingsDoc),
     `(${exp.synchronous.fullMs} ms instead of ${exp.synchronous.normalMs} ms, ${exp.synchronous.runtime})`,
   );
 
-  // --- README.md Performance intro, chart alt text, and tables ---
+  // --- README.md Performance intro, chart alt text, and table ---
   expectExact(
     "README.md Performance date and commit",
     readmeProse,
@@ -438,12 +407,12 @@ export function checkDocNumbers(opts: {
   expectExact(
     "README.md Performance workload",
     readmeProse,
-    `(${exp.workload.agents} agents, ${exp.workload.seedMessages} seed messages, ${exp.workload.finalMessages} messages by the end).`,
+    `(${exp.workload.agents} agents, ${exp.workload.finalMessages} messages by the end).`,
   );
   expectExact(
-    "README.md Performance RPS variation",
-    readmeProse,
-    `Requests per second varied by up to ${exp.rpsRoundVariationPct}% between rounds of the same server.`,
+    "docs/benchmarks.md RPS variation",
+    benchProse,
+    `Requests per second varied by up to ${exp.rpsRoundVariationPct}% between rounds of the same server`,
   );
   expectExact(
     "README.md benchmark chart alt text",
@@ -451,69 +420,18 @@ export function checkDocNumbers(opts: {
     `Send p50: ${exp.chartAlt.send.join(", ")}. Search p50: ${exp.chartAlt.search.join(", ")}; agentbus and Project Relay have no search tool. Startup: ${exp.chartAlt.startup.join(", ")}. Idle memory: ${exp.chartAlt.idle.join(", ")}.`,
   );
 
-  const latencySection = extractSection(readme, "### Latency");
-  for (const row of exp.readmeLatencyRows) {
-    const label = row.ours ? `**${row.name}**` : row.name;
-    const cells = findTableRow(latencySection, label);
+  const performance = extractSection(readme, "## Performance");
+  for (const { name, ours, cells: expected } of exp.readmeRows) {
+    const wrap = (v: string) => (ours ? `**${v}**` : v);
+    const cells = findTableRow(performance, wrap(name));
     if (!cells) {
-      errors.push(`README.md Latency table: missing row for ${row.name}`);
+      errors.push(`README.md Performance table: missing row for ${name}`);
       continue;
     }
-    const wrap = (v: string) => (row.ours ? `**${v}**` : v);
-    expectCell(`README.md Latency ${row.name} Send`, cells[1], wrap(row.send));
-    expectCell(`README.md Latency ${row.name} Inbox`, cells[2], wrap(row.fetch));
-    expectCell(`README.md Latency ${row.name} Search`, cells[3], wrap(row.search));
-  }
-
-  const throughputSection = extractSection(readme, "### Throughput");
-  for (const row of exp.readmeThroughputRows) {
-    const label = row.ours ? `**${row.name}**` : row.name;
-    const cells = findTableRow(throughputSection, label);
-    if (!cells) {
-      errors.push(`README.md Throughput table: missing row for ${row.name}`);
-      continue;
-    }
-    const wrap = (v: string) => (row.ours ? `**${v}**` : v);
-    expectCell(`README.md Throughput ${row.name} Send`, cells[1], wrap(row.send));
-    expectCell(`README.md Throughput ${row.name} Inbox`, cells[2], wrap(row.fetch));
-    expectCell(`README.md Throughput ${row.name} Search`, cells[3], wrap(row.search));
-  }
-
-  const memorySection = extractSection(readme, "### Memory");
-  for (const row of exp.readmeMemoryRows) {
-    const label = row.ours ? `**${row.name}**` : row.name;
-    const cells = findTableRow(memorySection, label);
-    if (!cells) {
-      errors.push(`README.md Memory table: missing row for ${row.name}`);
-      continue;
-    }
-    const wrap = (v: string) => (row.ours ? `**${v}**` : v);
-    expectCell(`README.md Memory ${row.name} Idle`, cells[1], wrap(row.idle));
-    expectCell(`README.md Memory ${row.name} Peak`, cells[2], wrap(row.peak));
-  }
-
-  const startupSection = extractSection(readme, "### Startup");
-  for (const row of exp.readmeStartupRows) {
-    const label = row.ours ? `**${row.name}**` : row.name;
-    const cells = findTableRow(startupSection, label);
-    if (!cells) {
-      errors.push(`README.md Startup table: missing row for ${row.name}`);
-      continue;
-    }
-    const wrap = (v: string) => (row.ours ? `**${v}**` : v);
-    expectCell(
-      `README.md Startup ${row.name} Mean ± SD`,
-      cells[1],
-      wrap(`${row.mean} ± ${row.sd}`),
+    Object.entries(expected).forEach(([column, value], i) =>
+      expectCell(`README.md Performance ${name} ${column}`, cells[i + 1], wrap(value)),
     );
-    expectCell(`README.md Startup ${row.name} Min`, cells[2], wrap(row.min));
-    expectCell(`README.md Startup ${row.name} Max`, cells[3], wrap(row.max));
   }
-  expectExact(
-    "README.md Startup harness line",
-    readmeProse,
-    `The harness without a server takes ${exp.hyperfineWrapper.mean} ± ${exp.hyperfineWrapper.sd} ms (min ${exp.hyperfineWrapper.min}, max ${exp.hyperfineWrapper.max}).`,
-  );
 
   // --- docs/benchmarks.md intro, Summary table, workload, setup ---
   expectExact("docs/benchmarks.md intro date", benchProse, `measured on ${exp.measuredDate} UTC.`);
