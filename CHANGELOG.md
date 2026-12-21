@@ -8,7 +8,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ### Added
 
-- `swarmail send` accepts `--idempotency-key KEY` for text messages so duplicate sends return the original result while mismatched reuse fails.
+- `swarmail send` accepts `--idempotency-key KEY` for text messages. While the server retains the key (7 days), repeating a send as the same agent returns the original result, and mismatched reuse as that agent fails.
 
 ### Changed
 
@@ -40,7 +40,8 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ### Changed
 
-- `swarmail wake-auto-t3` holds bridges while its T3 backend is unverified or updating, waiting up to 2 minutes before exiting instead of quarantining bridges or failing immediately.
+- `swarmail wake-auto-t3` holds bridges while its T3 backend is unavailable or unverified instead of quarantining them during restarts.
+- `swarmail wake-auto-t3` waits up to 2 minutes when a listener's identity is temporarily unverifiable during T3 updates. Verified mismatches still exit immediately, while an absent listener keeps waiting.
 - `wakeCredentials` in `src/wake-credentials.ts` returns exit status `75` instead of `1` for transient unverifiable listener states.
 
 ### Fixed
@@ -51,7 +52,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ### Fixed
 
-- `swarmail wake-auto-t3` retries transient T3 session-check and credential-renewal errors for up to 2 minutes during T3 restarts instead of exiting at once (HTTP 401 rejections still fail immediately).
+- `swarmail wake-auto-t3` retries non-401 HTTP session-check errors and transient credential-renewal transport errors for up to 2 minutes during T3 restarts. Absent listeners keep waiting, while 401 rejections and newly issued credential checks still fail immediately.
 
 ## 0.8.0 - 2026-10-30
 
@@ -337,4 +338,4 @@ First public release.
 
 - MCP mail server on `127.0.0.1:18765` with per-repository rosters, threaded inboxes, FTS5 search, acknowledgements, and advisory file reservations in SQLite.
 - `swarmail` CLI for sending, reading, searching, and inspecting active sessions.
-- Setup scripts and register/wake hooks for Claude Code, Codex, Cursor, Grok, Antigravity, Devin, and OpenCode, plus an optional git reservation guard.
+- Setup scripts and register hooks for Claude Code, Codex, Cursor, Grok, Antigravity, Devin, and OpenCode, wake hooks for Claude Code and Cursor, and an optional git reservation guard.
