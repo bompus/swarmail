@@ -211,10 +211,14 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
   expect(badCli.exitCode).toBe(1);
 });
 
-test("local markdown and image links in updated docs resolve to existing files", () => {
+test("local markdown and image links in public docs resolve to existing files", () => {
   const docs = [
     join(rootDir, "README.md"),
-    join(rootDir, "docs", "benchmarks.md"),
+    join(rootDir, "SECURITY.md"),
+    join(rootDir, "PRIVACY.md"),
+    ...["benchmarks", "commands", "hooks", "install", "remote-machines", "settings"].map((name) =>
+      join(rootDir, "docs", `${name}.md`),
+    ),
     join(rootDir, "docs", "assets", "README.md"),
     join(rootDir, "CONTRIBUTING.md"),
   ];

@@ -4,6 +4,10 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ## Unreleased
 
+### Changed
+
+- The README keeps the short install and usage steps; full install, command, settings, hook and remote-machine reference moved to `docs/`.
+
 ## 0.11.1 - 2026-12-13
 
 ### Added

@@ -1,5 +1,5 @@
 // Release and doc-drift gate:
-// - `bun bench/check-benchmarked.ts --docs-only` verifies headline benchmark figures in README.md and docs/benchmarks.md
+// - `bun bench/check-benchmarked.ts --docs-only` verifies headline benchmark figures in README.md, docs/settings.md and docs/benchmarks.md
 //   directly against bench/results/summary.json (wired into `bun run check` and CI).
 // - `bun bench/check-benchmarked.ts --record` stores the package version and git tree of src/ in bench/results/benchmarked.json.
 // - `bun bench/check-benchmarked.ts` runs both the release provenance check and the doc-drift check (used by release.yml).
@@ -326,18 +326,21 @@ function extractSection(markdown: string, heading: string): string {
 }
 
 /**
- * Verify headline benchmark figures in README.md and docs/benchmarks.md against bench/results/summary.json.
+ * Verify headline benchmark figures in README.md, docs/settings.md and docs/benchmarks.md against bench/results/summary.json.
  * Returns an array of mismatch strings (empty when everything matches).
  */
 export function checkDocNumbers(opts: {
   rootDir: string;
   readmeText?: string;
   benchmarksDocText?: string;
+  settingsDocText?: string;
 }): string[] {
   const exp = loadExpectedFigures(opts.rootDir);
   const readme = opts.readmeText ?? readFileSync(join(opts.rootDir, "README.md"), "utf8");
   const benchDoc =
     opts.benchmarksDocText ?? readFileSync(join(opts.rootDir, "docs", "benchmarks.md"), "utf8");
+  const settingsDoc =
+    opts.settingsDocText ?? readFileSync(join(opts.rootDir, "docs", "settings.md"), "utf8");
   const readmeProse = collapseWs(readme);
   const benchProse = collapseWs(benchDoc);
   const errors: string[] = [];
@@ -414,15 +417,15 @@ export function checkDocNumbers(opts: {
     }
   };
 
-  // --- README.md lead & settings ---
+  // --- README.md lead and docs/settings.md ---
   expectExact(
     "README.md lead headline",
     readmeProse,
     `Measured before the ${exp.beforeTag} release, a send took ${exp.lead.sendMs} ms and a search ${exp.lead.searchMs} ms at the median, it started in ${exp.lead.startupMs} ms and it idled at ${exp.lead.idleMiB} MiB.`,
   );
   expectExact(
-    "README.md SWARMAIL_SYNCHRONOUS row",
-    readmeProse,
+    "docs/settings.md SWARMAIL_SYNCHRONOUS row",
+    collapseWs(settingsDoc),
     `(${exp.synchronous.fullMs} ms instead of ${exp.synchronous.normalMs} ms, ${exp.synchronous.runtime})`,
   );
 
@@ -817,12 +820,12 @@ function main() {
   const docErrors = checkDocNumbers({ rootDir });
   if (docErrors.length > 0) {
     console.error(
-      `README.md / docs/benchmarks.md headline figures drift from bench/results/summary.json:\n  - ${docErrors.join("\n  - ")}`,
+      `README.md / docs/settings.md / docs/benchmarks.md headline figures drift from bench/results/summary.json:\n  - ${docErrors.join("\n  - ")}`,
     );
     failed = true;
   } else {
     console.log(
-      "README.md and docs/benchmarks.md headline figures match bench/results/summary.json",
+      "README.md, docs/settings.md and docs/benchmarks.md headline figures match bench/results/summary.json",
     );
   }
 
