@@ -2,7 +2,7 @@
 Description=Swarmail MCP coordination server
 
 [Service]
-# Built by scripts/build.ts. Settings are environment variables; see the README.
+# Built by scripts/build.ts. Settings are environment variables; see docs/settings.md.
 ExecStart=%h/.local/bin/swarmail serve
 Restart=on-failure
 RestartSec=5

@@ -119,7 +119,8 @@ with systemd included. Native Windows 10 and 11 is a
    bun scripts/configure-mcp.ts
    ```
 
-4. Install the register and wake hooks for those hosts:
+4. Install the register, wake and mail-check hooks for those hosts, and a wake
+   plugin for Claude Code (`--no-claude-mod` leaves the plugin out):
 
    ```bash
    bun scripts/configure-hooks.ts
