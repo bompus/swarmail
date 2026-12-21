@@ -113,7 +113,7 @@ test("current README.md and docs/benchmarks.md match bench/results/summary.json"
 test("stale headline figures in README.md fail the drift check", () => {
   const exp = loadExpectedFigures(rootDir);
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
-  const rust = exp.readmeRows.find((r) => r.name === "Rust Agent Mail")!;
+  const rust = exp.readmeRows.find((r) => r.name === "mcp_agent_mail_rust")!;
 
   const mutations: [string, string][] = [
     ["Swarmail send cell", staleSend(readme)],
@@ -122,6 +122,7 @@ test("stale headline figures in README.md fail the drift check", () => {
       mutateTableRowCell(readme, rust.name, i + 1, (cell) => `${cell}9`),
     ]),
     ["missing row", readme.replace("| Project Relay ", "| Relay ")],
+    ["rows out of order", readme.replace(/^(\| agentbus .*\n)(\| Project Relay .*\n)/m, "$2$1")],
     [
       "Performance measured date",
       readme.replace(
@@ -129,8 +130,7 @@ test("stale headline figures in README.md fail the drift check", () => {
         `Measured on ${bumpDate(exp.measuredDate)}`,
       ),
     ],
-    ["idle CPU loss, ours", readme.replace("CPU, using 40 ms", "CPU, using 99 ms")],
-    ["idle CPU loss, theirs", readme.replace("Project Relay used 0.", "Project Relay used 5.")],
+    ["idle CPU loss", readme.replace("It lost to Project Relay", "It lost to agentbus")],
     [
       "Chart alt text send value",
       readme.replace(`Send p50: ${exp.chartAlt.send[0]}`, `Send p50: ${exp.chartAlt.send[0]}9`),
@@ -184,35 +184,35 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
     ],
     [
       "Summary Rust search p50 trailing digit",
-      mutateTableRowCell(benchDoc, "Search, p50", 2, (cell) =>
+      mutateTableRowCell(benchDoc, "Search, p50", 5, (cell) =>
         cell.replace(rust.searchMs, rust.searchMs.replace(" ms", "9 ms")),
       ),
     ],
     [
       "Summary Python peak memory",
-      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 3, (cell) =>
+      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 4, (cell) =>
         cell.replace(python.peakMem, `${bumpInt(python.peakMem.split(" ")[0]!)} MiB`),
       ),
     ],
     [
       "Summary Rust peak memory multiplier drift",
-      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 2, (cell) => bumpMultiplier(cell, 5)),
+      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 5, (cell) => bumpMultiplier(cell, 5)),
     ],
     [
       "Summary exact Idle CPU ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Idle CPU", 3, (cell) => bumpMultiplier(cell, 1)),
+      mutateTableRowCell(benchDoc, "Idle CPU", 4, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
       "Summary exact Rust send p50 ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Send, p50", 2, (cell) => bumpMultiplier(cell, 1)),
+      mutateTableRowCell(benchDoc, "Send, p50", 5, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
       "Summary exact agent-inbox send p50 ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Send, p50", 4, (cell) => bumpMultiplier(cell, -1)),
+      mutateTableRowCell(benchDoc, "Send, p50", 3, (cell) => bumpMultiplier(cell, -1)),
     ],
     [
       "Summary malformed decimal multiplier",
-      mutateTableRowCell(benchDoc, "Idle memory (RSS)", 2, (cell) =>
+      mutateTableRowCell(benchDoc, "Idle memory (RSS)", 5, (cell) =>
         cell.replace(/\(\d+(?:\.\d+)?×\)/, "(4.1.0×)"),
       ),
     ],
@@ -222,7 +222,11 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
     ],
     [
       "Summary unexpected multiplier on unavailable search",
-      mutateTableRowCell(benchDoc, "Search, p50", 5, (cell) => `${cell} (2.0×)`),
+      mutateTableRowCell(benchDoc, "Search, p50", 2, (cell) => `${cell} (2.0×)`),
+    ],
+    [
+      "Summary columns out of order",
+      benchDoc.replace(/\| agentbus(\s+)\| agent-inbox\*/, "| agent-inbox*$1| agentbus"),
     ],
     [
       "Summary missing row",
