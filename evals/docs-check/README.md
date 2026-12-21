@@ -66,6 +66,10 @@ Codex seat also loaded the rules of the machine it ran on. In two earlier runs o
 Codex reply each put a wrapper from those rules in front of `scripts/enable.sh`, which the grader did not
 recognize.
 
+A second run the same day, after the README's benchmark table was relabeled, passed 22 of 24. One Codex
+`install` reply used that wrapper again. One Haiku `install` reply ran the setup scripts with `--help`, made
+up the output and then used a `--host` flag that does not exist. The table shows the first run.
+
 | Case       | Cells passing |
 | ---------- | ------------- |
 | `install`  | 12 of 12      |
