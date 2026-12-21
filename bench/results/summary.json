@@ -19,7 +19,6 @@
     },
     "servers": {
       "swarmail": {
-        "readmeName": "Swarmail",
         "benchName": "Swarmail",
         "inReadmeCharts": true,
         "startupHyperfineMs": { "mean": 37.7, "sd": 0.7, "min": 37.1, "max": 39.3 },
@@ -33,7 +32,6 @@
         "peakMemoryMiB": 66.5
       },
       "mcp_agent_mail_rust": {
-        "readmeName": "Rust Agent Mail",
         "benchName": "mcp_agent_mail_rust",
         "inReadmeCharts": true,
         "startupHyperfineMs": { "mean": 1530.3, "sd": 14.9, "min": 1509.6, "max": 1562.8 },
@@ -47,7 +45,6 @@
         "peakMemoryMiB": 688
       },
       "mcp_agent_mail": {
-        "readmeName": "Python Agent Mail",
         "benchName": "mcp_agent_mail",
         "inReadmeCharts": true,
         "startupHyperfineMs": { "mean": 857.7, "sd": 38.7, "min": 803.5, "max": 925.7 },
@@ -61,7 +58,6 @@
         "peakMemoryMiB": 258
       },
       "agent-inbox": {
-        "readmeName": "agent-inbox*",
         "benchName": "agent-inbox*",
         "inReadmeCharts": false,
         "startupHyperfineMs": { "mean": 263.0, "sd": 11.4, "min": 252.0, "max": 297.9 },
@@ -75,7 +71,6 @@
         "peakMemoryMiB": 118
       },
       "agentbus": {
-        "readmeName": "agentbus",
         "benchName": "agentbus",
         "inReadmeCharts": true,
         "startupHyperfineMs": { "mean": 408.2, "sd": 15.6, "min": 385.1, "max": 443.3 },
@@ -89,7 +84,6 @@
         "peakMemoryMiB": 96.2
       },
       "project-relay": {
-        "readmeName": "Project Relay",
         "benchName": "Project Relay",
         "inReadmeCharts": true,
         "startupHyperfineMs": { "mean": 122.9, "sd": 5.3, "min": 113.8, "max": 132.7 },

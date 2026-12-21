@@ -17,7 +17,6 @@ export interface StartupStats {
 }
 
 export interface ServerMetrics {
-  readmeName: string;
   benchName: string;
   inReadmeCharts: boolean;
   startupHyperfineMs: StartupStats;
@@ -158,12 +157,13 @@ export const fmtBenchSummary = (v: number): string => {
 const readSummary = (rootDir: string): BenchmarkSummary =>
   JSON.parse(readFileSync(join(rootDir, "bench", "results", "summary.json"), "utf8"));
 
+/** Swarmail first, then alphabetical ignoring case and punctuation: the column order in docs/benchmarks.md. */
 const BENCH_SERVER_ORDER = [
   "swarmail",
-  "mcp_agent_mail_rust",
-  "mcp_agent_mail",
-  "agent-inbox",
   "agentbus",
+  "agent-inbox",
+  "mcp_agent_mail",
+  "mcp_agent_mail_rust",
   "project-relay",
 ] as const;
 
@@ -218,7 +218,7 @@ export function loadExpectedFigures(rootDir: string) {
       fullMs: synchronous.fullSendP50Ms.toFixed(2),
     },
     readmeRows: bySendLatency.map((s) => ({
-      name: s.readmeName,
+      name: s.benchName,
       ours: s.id === "swarmail",
       cells: {
         "Send p50": fmtReadmeShort(s.latencyMs.send),
@@ -231,17 +231,17 @@ export function loadExpectedFigures(rootDir: string) {
     })),
     idleCpuLoss: chartServers
       .filter((s) => s.idleCpuMsPerMin < swarmail.idleCpuMsPerMin)
-      .map((s) => `${s.readmeName} used ${fmtInt(s.idleCpuMsPerMin)}`)
+      .map((s) => s.benchName)
       .join(" and "),
     chartAlt: {
-      send: bySendLatency.map((s) => `${s.readmeName} ${fmtReadmeShort(s.latencyMs.send)} ms`),
+      send: bySendLatency.map((s) => `${s.benchName} ${fmtReadmeShort(s.latencyMs.send)} ms`),
       search: bySearchLatency.map(
-        (s) => `${s.readmeName} ${fmtReadmeShort(s.latencyMs.search ?? 0)} ms`,
+        (s) => `${s.benchName} ${fmtReadmeShort(s.latencyMs.search ?? 0)} ms`,
       ),
       startup: byStartupChart.map(
-        (s) => `${s.readmeName} ${fmtStartupChart(s.startupHyperfineMs.mean)}`,
+        (s) => `${s.benchName} ${fmtStartupChart(s.startupHyperfineMs.mean)}`,
       ),
-      idle: byIdleMem.map((s) => `${s.readmeName} ${fmtReadmeShort(s.idleMemoryMiB)} MiB`),
+      idle: byIdleMem.map((s) => `${s.benchName} ${fmtReadmeShort(s.idleMemoryMiB)} MiB`),
     },
     benchServers: allServers.map((s) => ({
       id: s.id,
@@ -412,11 +412,10 @@ export function checkDocNumbers(opts: {
     readmeProse,
     `(${exp.workload.agents} agents, ${exp.workload.finalMessages} messages by the end).`,
   );
-  const ours = exp.readmeRows.find((row) => row.ours)!;
   expectExact(
     "README.md Performance idle CPU loss",
     readmeProse,
-    `It lost on idle CPU, using ${ours.cells["Idle CPU"]} ms a minute where ${exp.idleCpuLoss}.`,
+    `It lost to ${exp.idleCpuLoss} on idle CPU.`,
   );
   expectExact(
     "docs/benchmarks.md RPS variation",
@@ -430,6 +429,12 @@ export function checkDocNumbers(opts: {
   );
 
   const performance = extractSection(readme, "## Performance");
+  const names = [...performance.matchAll(/^\| \**(\w[^|*]*?)\**\s+\|/gm)].map((m) => m[1]).slice(1);
+  if (names.join() !== exp.readmeRows.map((row) => row.name).join()) {
+    errors.push(
+      `README.md Performance table: rows ${names.join(", ")} are not in send latency order`,
+    );
+  }
   for (const { name, ours, cells: expected } of exp.readmeRows) {
     const wrap = (v: string) => (ours ? `**${v}**` : v);
     const cells = findTableRow(performance, wrap(name));
@@ -569,6 +574,13 @@ export function checkDocNumbers(opts: {
     },
   ];
 
+  const header = findTableRow(summarySection, "")?.slice(1) ?? [];
+  if (
+    header.map((c) => c.replace(/\*\*/g, "")).join() !==
+    exp.benchServers.map((s) => s.benchName).join()
+  ) {
+    errors.push(`docs/benchmarks.md Summary: columns ${header.join(", ")} are out of order`);
+  }
   for (const { rowLabel, field, ratio } of summaryRows) {
     const cells = findTableRow(summarySection, rowLabel);
     if (!cells) {

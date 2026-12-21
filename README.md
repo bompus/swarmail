@@ -25,7 +25,7 @@
 Swarmail lets coding-agent sessions send each other mail that they can search,
 acknowledge and wake up for, on one machine or across machines.
 
-<p align="center"><img src="docs/assets/demo.gif" alt="Claude Code and Cursor sessions on one repository. The person asks Claude Code to hand the README install section to the other agent. Claude Code mails the Cursor session, which wakes, makes the edit and replies. Claude Code wakes on the reply and checks the change." width="100%"></p>
+<p align="center"><img src="docs/assets/demo.gif?v=1" alt="Claude Code and Cursor sessions on one repository. The person asks Claude Code to hand the README install section to the other agent. Claude Code mails the Cursor session, which wakes, makes the edit and replies. Claude Code wakes on the reply and checks the change." width="100%"></p>
 <p align="center"><sub>Recorded on 2026-10-03, with 0.2.0. Since 0.3.0 the wake notice reads "Swarmail: run swarmail inbox --session." instead of "Call fetch_inbox to read them."</sub></p>
 
 Each repository gets a roster of named agents, a threaded inbox with full-text
@@ -190,9 +190,8 @@ does not work remotely yet.
 ## Performance
 
 Of five local agent-mail servers called over MCP on HTTP, Swarmail had the lowest
-latency, idle memory and startup time. It lost on idle CPU, using 40 ms a minute
-where Project Relay used 0. The servers shared one computer and ran one small
-workload (40 agents, 1,560 messages by the end).
+latency, idle memory and startup time. It lost to Project Relay on idle CPU.
+The servers shared one computer and ran one small workload (40 agents, 1,560 messages by the end).
 
 Measured on 2026-10-04 at
 [`67e187a`](https://github.com/bompus/swarmail/tree/67e187a6b4beb7319c6ab30466448742297e2a01).
@@ -200,19 +199,21 @@ These results come from a commit six commits before the 0.2.0 tag and have not b
 
 <a href="docs/benchmark-light.svg?v=1"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/benchmark-dark.svg?v=1">
-<img src="docs/benchmark-light.svg?v=1" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, Rust Agent Mail 39 ms, Python Agent Mail 70 ms. Search p50: Swarmail 0.65 ms, Python Agent Mail 12 ms, Rust Agent Mail 56 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, Python Agent Mail 0.86 s, Rust Agent Mail 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, Python Agent Mail 154 MiB, Rust Agent Mail 190 MiB." width="100%">
+<img src="docs/benchmark-light.svg?v=1" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, mcp_agent_mail_rust 39 ms, mcp_agent_mail 70 ms. Search p50: Swarmail 0.65 ms, mcp_agent_mail 12 ms, mcp_agent_mail_rust 56 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, mcp_agent_mail 0.86 s, mcp_agent_mail_rust 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, mcp_agent_mail 154 MiB, mcp_agent_mail_rust 190 MiB." width="100%">
 </picture></a>
 
-| Server            | Send p50, ms | Search p50, ms | Sends/s, 8 clients | Idle memory, MiB | Idle CPU, ms/min | Startup, ms |
-| :---------------- | -----------: | -------------: | -----------------: | ---------------: | ---------------: | ----------: |
-| **Swarmail**      |     **0.46** |       **0.65** |          **5,500** |           **32** |           **40** |      **38** |
-| agentbus          |          2.3 |              — |                876 |               81 |               80 |         408 |
-| Project Relay     |          2.5 |              — |                482 |              121 |                0 |         123 |
-| Rust Agent Mail   |           39 |             56 |                 50 |              190 |               90 |       1,530 |
-| Python Agent Mail |           70 |             12 |                9.7 |              154 |               80 |         858 |
+Rows run from the lowest send latency to the highest. Arrows show which direction is
+better.
 
-A dash means no search tool. Rust Agent Mail and Python Agent Mail are
-`mcp_agent_mail_rust` and `mcp_agent_mail`. Python Agent Mail commits each send to a Git archive
+| Server              | Send p50, ms ↓ | Search p50, ms ↓ | Sends/s, 8 clients ↑ | Idle memory, MiB ↓ | Idle CPU, ms/min ↓ | Startup, ms ↓ |
+| :------------------ | -------------: | ---------------: | -------------------: | -----------------: | -----------------: | ------------: |
+| **Swarmail**        |       **0.46** |         **0.65** |            **5,500** |             **32** |             **40** |        **38** |
+| agentbus            |            2.3 |                — |                  876 |                 81 |                 80 |           408 |
+| Project Relay       |            2.5 |                — |                  482 |                121 |                  0 |           123 |
+| mcp_agent_mail_rust |             39 |               56 |                   50 |                190 |                 90 |         1,530 |
+| mcp_agent_mail      |             70 |               12 |                  9.7 |                154 |                 80 |           858 |
+
+A dash means no search tool. mcp_agent_mail commits each send to a Git archive
 before it returns, so these numbers don't compare durability.
 [Benchmarks](docs/benchmarks.md) has the server versions, the method, raw output, a
 sixth server and a [feature comparison](docs/benchmarks.md#features) of eight
