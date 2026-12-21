@@ -155,7 +155,7 @@ ${sharedDefs(id, theme)}
   <rect width="${width}" height="${height}" fill="url(#${id}-glow-a)"/>
   <rect width="${width}" height="${height}" fill="url(#${id}-glow-b)"/>
 ${envelopeMark(`${id}-mark`, theme.brandStart, 148, 72, 86)}
-  <text x="262" y="136" font-size="76" font-weight="900" letter-spacing="-1.5" fill="url(#${id}-brand)">${esc(NAME)}</text>
+  <text x="262" y="136" font-size="74" font-weight="800" letter-spacing="-1.5" fill="url(#${id}-brand)">${esc(NAME)}</text>
   <text x="264" y="178" font-size="26" font-weight="400" fill="${theme.tagline}">${esc(TAGLINE)}</text>
 ${chipEls}
 </svg>
