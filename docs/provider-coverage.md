@@ -3,7 +3,7 @@
 What each agent host already provides for sessions that talk to each other,
 where swarmail adds to it, and where the host's own feature is enough. Checked
 on 2026-10-11 against the versions in the table below, except T3 Code, checked
-on 2026-12-14. Hosts change quickly, so
+on 2026-12-21. Hosts change quickly, so
 recheck a limit before you depend on it.
 
 "Independent sessions" means sessions you started yourself, in separate
@@ -32,7 +32,7 @@ version show none. A test did not prove the absence.
 | Antigravity (agy 1.3.3)           | Yes, tested: `send_message` reaches a separate process | No for an idle interactive session, tested: delivered at next turn      | Context before each model call, and a continue at `Stop`                            |
 | OpenCode 2.0.26                   | No. A client can prompt a session through the HTTP API | Yes, through the prompt API (experimental)                              | An opt-in bridge on the prompt API. Without it, mail is seen at the next inbox read |
 | Grok Build 1.0.50                 | No                                                     | Only in a session hosted by a leader, through an undocumented extension | An opt-in bridge on that extension. Without it, mail is seen at the next inbox read |
-| T3 Code (0.1.16, docs 2026-12-14) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
+| T3 Code (0.1.17, docs 2026-12-21) | Yes, between T3 threads                                | Yes                                                                     | An opt-in bridge                                                                    |
 
 swarmail delivers through each host's own entry point. It does not replace the
 host's messaging. Its notice is one line telling the session to read its inbox.
@@ -315,15 +315,15 @@ All statements here are documented. None were tested.
 
 ## T3 Code
 
-- **Versions read (documented; 2026-12-14).** The release notes of stable
+- **Versions read (documented; 2026-12-21).** The release notes of stable
   [0.1.3](https://github.com/pingdotgg/t3code/releases/tag/v0.1.3) through
-  [0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16) (published
-  2026-10-27 to 2026-12-12) and the documents named under Tracking T3 Code, read at
-  the v0.1.16 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
+  [0.1.17](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17) (published
+  2026-10-27 to 2026-12-18) and the documents named under Tracking T3 Code, read at
+  the v0.1.17 tag, or at the v0.1.11 tag for the two pages that stable 0.1.12 deleted. The cross-environment changes below and the v2
   thread links are in stable 0.1.4; they were first in
   [nightly `v0.1.4-nightly.20261027.3796`](https://github.com/pingdotgg/t3code/releases/tag/v0.1.4-nightly.20261027.3796).
   The evidence is merged source and documentation, not a running-client test.
-  The installed server is `0.1.16`. Stable 0.1.14 adds MCP
+  The installed server is `0.1.17`. Stable 0.1.14 adds MCP
   servers and skills per thread and tools that set them for one project
   ([#45175](https://github.com/pingdotgg/t3code/pull/45175),
   [#45362](https://github.com/pingdotgg/t3code/pull/45362)); they change nothing
@@ -336,18 +336,27 @@ All statements here are documented. None were tested.
   broader than the caller's, and a thread caller must be in a live run.
   `t3_thread_read` and `t3_thread_wait` read or wait on other threads, and
   `t3_thread_list` (filters for status, title, settled and snoozed threads) and
-  `t3_thread_search` cover one project unless `projectId` is given. The queue
+  `t3_thread_search` cover one project unless `projectId` is given.
+  `t3_thread_organize` can snooze a thread indefinitely over MCP when
+  `snoozedUntil` is omitted ([#56180](https://github.com/pingdotgg/t3code/pull/56180)). The queue
   lives on the server and survives restarts; the queue tools cancel, edit,
   reorder and promote queued runs. `delegate_task` starts a child task on any
   provider and model, and a child's question wakes its parent. T3 Code also
   offers `schedule_task` (interval, fixed-time, one-time or webhook triggers; a
-  task can run in one thread and start a fresh session each run),
+  task can run in one thread, start a fresh session each run, use **Steer or
+  start** mode on a continuing thread while keeping Queue as the default
+  ([#52176](https://github.com/pingdotgg/t3code/pull/52176)), and auto-settle
+  silent checks that return no reply
+  ([#53006](https://github.com/pingdotgg/t3code/pull/53006))),
   `watch_pull_request` and per-thread pull request links. Outside agents that
   support OAuth, such as Claude Code and Codex in a terminal, can use these tools
   through an MCP sign-in that lasts 30 days, and can force-stop stuck runs with
   `t3_thread_force_stop` ([#50935](https://github.com/pingdotgg/t3code/pull/50935)). Tools that act as a thread, such as
   `delegate_task` and `create_threads`, return an error to an outside agent: it
-  starts a thread with `t3_thread_launch` and follows it with `t3_thread_wait` or
+  starts a thread with `t3_thread_launch`, recovers a lost launch reply via
+  `t3_thread_list` with the original `clientRequestId`
+  ([`outside-agents.md` at v0.1.17](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/outside-agents.md)),
+  and follows it with `t3_thread_wait` or
   `t3_thread_read`. Read only is the default, and Supervised or above can message
   threads.
 - **Thread identity (verified).** T3 sets `T3CODE_THREAD_ID` to the thread's id
@@ -381,7 +390,9 @@ All statements here are documented. None were tested.
   tools accept `environmentId` to forward calls to a linked T3 environment,
   including messaging, reads and launches
   ([#16684](https://github.com/pingdotgg/t3code/pull/16684)).
-  `delegate_task` accepts `target.environmentId`; the child runs on that machine
+  `delegate_task` accepts `target.environmentId` (including cross-machine
+  `isolation: "worktree"` runs from stable 0.1.17,
+  [#53649](https://github.com/pingdotgg/t3code/pull/53649)); the child runs on that machine
   and its result wakes the parent, including after a server restart
   ([#16719](https://github.com/pingdotgg/t3code/pull/16719)).
   An agent can request a link with `t3_environment_link`; the user chooses the
@@ -390,20 +401,25 @@ All statements here are documented. None were tested.
   Machine `@` mentions carry the selected environment's identity to the agent.
   Linked environments graduated out of Labs and are always on from stable 0.1.16
   ([#52140](https://github.com/pingdotgg/t3code/pull/52140),
-  [remote-access documentation at v0.1.16](https://github.com/pingdotgg/t3code/blob/v0.1.16/docs/user/remote-access.md#link-another-environment));
+  [remote-access documentation at v0.1.17](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/remote-access.md#link-another-environment));
   older versions still require enabling **Settings → Labs → Linked
-  environments** before new work can cross the link.
+  environments** before new work can cross the link. Stable 0.1.17 also adds
+  moving **No project** threads and their files across linked machines
+  ([remote-access documentation at v0.1.17](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/remote-access.md)).
   Calls remain bounded by the caller's modes and the link's access. This covers
   T3-to-T3 communication across machines, not delivery to a standalone terminal
   agent.
 - **Terminal commands (documented; `--help` read on
-  `0.1.3-nightly.20261024.3604` and `outside-agents.md` at `v0.1.16`, not run).**
+  `0.1.3-nightly.20261024.3604` and `outside-agents.md` at `v0.1.17`, not run).**
   `t3 thread start`, `send`, `show`, `configure` and `list` use a local MCP
-  client. `send` uses queue mode for ordinary turns, so it does not replace the
+  client; `t3 mcp url` (`--json`) prints the running server's MCP endpoint on a
+  headless host. `send` uses queue mode for ordinary turns, so it does not replace the
   bridge's active steering; from stable 0.1.16 it answers a pending question
   instead of queuing a new turn behind it, and `list` marks waiting threads as
   `needs input` ([#52288](https://github.com/pingdotgg/t3code/pull/52288),
-  [#52437](https://github.com/pingdotgg/t3code/pull/52437)). `start` and `send`
+  [#52437](https://github.com/pingdotgg/t3code/pull/52437)). From stable 0.1.17,
+  `t3 thread show --messages 0` skips fetching the message page
+  ([#55775](https://github.com/pingdotgg/t3code/pull/55775)). `start` and `send`
   support `--wait`; a failed run exits 1 and a run needing a human answer
   exits 2.
 - **Pull request lookup (nightly source, not run).** The
