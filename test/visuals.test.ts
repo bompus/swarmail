@@ -170,9 +170,13 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
   }
 
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
-  expect(readme).toMatch(/srcset="docs\/assets\/banner-dark\.svg(?:\?v=\d+)?"/);
+  expect(readme).toMatch(
+    /srcset="https:\/\/raw\.githubusercontent\.com\/bompus\/swarmail\/HEAD\/docs\/assets\/banner-dark\.svg(?:\?v=\d+)?"/,
+  );
   expect(readme).toMatch(/src="docs\/assets\/banner-light\.svg(?:\?v=\d+)?"/);
-  expect(readme).toMatch(/srcset="docs\/benchmark-dark\.svg(?:\?v=\d+)?"/);
+  expect(readme).toMatch(
+    /srcset="https:\/\/raw\.githubusercontent\.com\/bompus\/swarmail\/HEAD\/docs\/benchmark-dark\.svg(?:\?v=\d+)?"/,
+  );
   expect(readme).toMatch(/src="docs\/benchmark-light\.svg(?:\?v=\d+)?"/);
   expect(readme).not.toMatch(/docs\/assets\/(?:banner|benchmark)-(?:dark|light)\.png/);
 
