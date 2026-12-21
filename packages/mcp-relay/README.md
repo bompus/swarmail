@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=1">
-    <img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=1" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=2">
+    <img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=2" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
   </picture>
 </h1>
 

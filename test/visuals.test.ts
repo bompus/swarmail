@@ -158,10 +158,15 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
   expect(generated).toEqual(["banner-dark.svg", "banner-light.svg", "social-preview.svg"]);
 
   for (const file of generated) {
-    expect(
-      readFileSync(join(assetsDir, file), "utf8"),
-      `docs/assets/${file} differs from scripts/make-banners.mjs output`,
-    ).toBe(readFileSync(join(dir, file), "utf8"));
+    const committed = readFileSync(join(assetsDir, file), "utf8");
+    expect(committed, `docs/assets/${file} differs from scripts/make-banners.mjs output`).toBe(
+      readFileSync(join(dir, file), "utf8"),
+    );
+    if (file.startsWith("banner-")) {
+      expect(committed, `docs/assets/${file} should use normalized 74px/800 wordmark`).toContain(
+        'font-size="74" font-weight="800"',
+      );
+    }
   }
 
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");

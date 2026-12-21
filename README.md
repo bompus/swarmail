@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg?v=1">
-    <img src="docs/assets/banner-light.svg?v=1" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg?v=2">
+    <img src="docs/assets/banner-light.svg?v=2" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
   </picture>
 </h1>
 
@@ -609,7 +609,7 @@ sponsor it monthly or once through
 [GitHub Sponsors](https://github.com/sponsors/bompus), or leave a tip on
 [Ko-fi](https://ko-fi.com/bompus).
 
-## Licence
+## License
 
 MIT. `CODE_OF_CONDUCT.md` is the Contributor Covenant under CC BY 4.0; see
 `THIRD_PARTY_NOTICES.md`. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
