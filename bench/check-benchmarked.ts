@@ -210,7 +210,6 @@ export function loadExpectedFigures(rootDir: string) {
     lead: {
       sendMs: fmtReadmeShort(swarmail.latencyMs.send),
       searchMs: fmtReadmeShort(swarmail.latencyMs.search ?? 0),
-      startupMs: fmtReadmeShort(swarmail.startupHyperfineMs.mean),
       idleMiB: fmtReadmeShort(swarmail.idleMemoryMiB),
     },
     synchronous: {
@@ -230,6 +229,10 @@ export function loadExpectedFigures(rootDir: string) {
         Startup: fmtReadmeShort(s.startupHyperfineMs.mean),
       },
     })),
+    idleCpuLoss: chartServers
+      .filter((s) => s.idleCpuMsPerMin < swarmail.idleCpuMsPerMin)
+      .map((s) => `${s.readmeName} used ${fmtInt(s.idleCpuMsPerMin)}`)
+      .join(" and "),
     chartAlt: {
       send: bySendLatency.map((s) => `${s.readmeName} ${fmtReadmeShort(s.latencyMs.send)} ms`),
       search: bySearchLatency.map(
@@ -408,6 +411,12 @@ export function checkDocNumbers(opts: {
     "README.md Performance workload",
     readmeProse,
     `(${exp.workload.agents} agents, ${exp.workload.finalMessages} messages by the end).`,
+  );
+  const ours = exp.readmeRows.find((row) => row.ours)!;
+  expectExact(
+    "README.md Performance idle CPU loss",
+    readmeProse,
+    `It lost on idle CPU, using ${ours.cells["Idle CPU"]} ms a minute where ${exp.idleCpuLoss}.`,
   );
   expectExact(
     "docs/benchmarks.md RPS variation",

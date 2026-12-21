@@ -129,6 +129,8 @@ test("stale headline figures in README.md fail the drift check", () => {
         `Measured on ${bumpDate(exp.measuredDate)}`,
       ),
     ],
+    ["idle CPU loss, ours", readme.replace("CPU, using 40 ms", "CPU, using 99 ms")],
+    ["idle CPU loss, theirs", readme.replace("Project Relay used 0.", "Project Relay used 5.")],
     [
       "Chart alt text send value",
       readme.replace(`Send p50: ${exp.chartAlt.send[0]}`, `Send p50: ${exp.chartAlt.send[0]}9`),
