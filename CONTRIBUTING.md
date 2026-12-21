@@ -69,7 +69,7 @@ an older result with the version it was measured on.
 - `docs/benchmarks.md` and the benchmark numbers and charts in the README,
   including the list of versions they were not remeasured for. `bun run check:docs`
   (included in `bun run check` and CI) verifies the headline and table figures in
-  `README.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
+  `README.md`, `docs/settings.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
   and `bun run check:benchmarked` (run by the Release workflow) also verifies
   the release benchmark provenance.
 - Graphics in `docs/assets/` (banner, GitHub social preview, benchmark

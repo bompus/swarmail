@@ -49,7 +49,7 @@ message bodies.
 
 You control the database file. To remove everything, stop the server and
 delete the file. A sender can withdraw a message that has not been delivered
-yet. See [Maintenance and retention](README.md#maintenance-and-retention).
+yet. See [Maintenance and retention](docs/settings.md#maintenance-and-retention).
 
 ## Contact
 

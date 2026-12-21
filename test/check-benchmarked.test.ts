@@ -96,6 +96,7 @@ function makeFixtureRepo() {
     join(dir, "bench", "results", "summary.json"),
   );
   copyFileSync(join(rootDir, "README.md"), join(dir, "README.md"));
+  copyFileSync(join(rootDir, "docs", "settings.md"), join(dir, "docs", "settings.md"));
   copyFileSync(join(rootDir, "docs", "benchmarks.md"), join(dir, "docs", "benchmarks.md"));
   const pkgVersion = (
     JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as { version: string }
@@ -136,17 +137,6 @@ test("stale headline figures in README.md fail the drift check", () => {
         `idled at ${exp.lead.idleMiB} MiB`,
         `idled at ${bumpInt(exp.lead.idleMiB)} MiB`,
       ),
-    ],
-    [
-      "SWARMAIL_SYNCHRONOUS full latency",
-      readme.replace(
-        `(${exp.synchronous.fullMs} ms instead of ${exp.synchronous.normalMs} ms, ${exp.synchronous.runtime})`,
-        `(${bumpDecimal(exp.synchronous.fullMs)} ms instead of ${exp.synchronous.normalMs} ms, ${exp.synchronous.runtime})`,
-      ),
-    ],
-    [
-      "SWARMAIL_SYNCHRONOUS runtime trailing digit",
-      readme.replace(`${exp.synchronous.runtime})`, `${exp.synchronous.runtime}1)`),
     ],
     [
       "Performance measured date",
@@ -205,6 +195,21 @@ test("stale headline figures in README.md fail the drift check", () => {
     expect(mutated, `mutation "${label}" did not change README.md`).not.toBe(readme);
     const errors = checkDocNumbers({ rootDir, readmeText: mutated });
     expect(errors.length, `expected "${label}" mutation to fail`).toBeGreaterThan(0);
+  }
+});
+
+test("stale SWARMAIL_SYNCHRONOUS figures in docs/settings.md fail the drift check", () => {
+  const { synchronous } = loadExpectedFigures(rootDir);
+  const settings = readFileSync(join(rootDir, "docs", "settings.md"), "utf8");
+  for (const mutated of [
+    settings.replace(
+      `(${synchronous.fullMs} ms instead`,
+      `(${bumpDecimal(synchronous.fullMs)} ms instead`,
+    ),
+    settings.replace(`${synchronous.runtime})`, `${synchronous.runtime}1)`),
+  ]) {
+    expect(mutated).not.toBe(settings);
+    expect(checkDocNumbers({ rootDir, settingsDocText: mutated })).toHaveLength(1);
   }
 });
 
