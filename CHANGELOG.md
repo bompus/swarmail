@@ -7,6 +7,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 ### Changed
 
 - The README keeps the short install and usage steps; full install, command, settings, hook and remote-machine reference moved to `docs/`.
+- The README opens with who Swarmail suits and shows one benchmark chart and one table; the feature comparison and full results are in `docs/benchmarks.md`.
 
 ## 0.11.1 - 2026-12-13
 

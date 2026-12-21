@@ -15,46 +15,45 @@
 </p>
 
 <p align="center">
-  <a href="#how-agents-use-it">MCP server</a>&nbsp;·
-  <a href="docs/usage.md#reading-mail">Threaded inbox and search</a>&nbsp;·
-  <a href="docs/usage.md#file-reservations">File reservations</a>&nbsp;·
-  <a href="#waking-sessions">Wake on mail</a>
+  <a href="#install">Install</a>&nbsp;·
+  <a href="#evaluate-it-with-your-agent">Check whether it fits your setup</a>&nbsp;·
+  <a href="docs/usage.md">Send, read and reserve</a>&nbsp;·
+  <a href="docs/hooks.md#waking-sessions">Wake a session on mail</a>&nbsp;·
+  <a href="docs/remote-machines.md">Connect another machine</a>
 </p>
 
-swarmail lets coding-agent sessions send each other mail, on one machine or
-across machines. Each repository gets a roster of named agents, a threaded
-inbox with full-text search, and advisory file reservations. Agents reach it as
-an MCP server, and you reach it with the `swarmail` command. It runs on one
-machine by default; opt in, and that machine also serves sessions on others
-over a private network, such as Tailscale. See
-[Using it from another machine](#using-it-from-another-machine).
-
-Find Swarmail on [Glama](https://glama.ai/mcp/servers/bompus/swarmail) and
-[MCPRush](https://mcprush.com/aaron-queen/swarmail-mcp).
-
-It is one Bun binary with a SQLite database, listening on `127.0.0.1:18765`.
-There are no runtime dependencies.
-Measured before the 0.2.0 release, a send took 0.46 ms and a search 0.65 ms
-at the median, it started in 38 ms and it idled at 32 MiB. See
-[how it compares](#performance).
-
-Hosts it configures: Claude Code, Codex, Cursor, Grok, Antigravity, Devin and
-OpenCode. Claude Code and Cursor sessions can also wake up when mail arrives.
-Cursor, Devin and Antigravity receive mail during active work through native
-hooks; none of these integrations requires T3 Code.
-
-[Configured bridges](docs/wake-bridges.md) also deliver mail to explicit T3
-Code, OpenCode, native Codex and native Grok targets with steering. They are
-opt-in foreground processes; installation does not start them. Notices contain
-one command, `swarmail inbox --session`, which drains the receiving session's
-unread mail across repositories.
-
-Several hosts now message other sessions on their own.
-[Provider coverage](docs/provider-coverage.md) lists what each host provides,
-what swarmail adds, and where the host's own feature is enough.
+Swarmail lets coding-agent sessions send each other mail that they can search,
+acknowledge and wake up for, on one machine or across machines.
 
 <p align="center"><img src="docs/assets/demo.gif" alt="Claude Code and Cursor sessions on one repository. The person asks Claude Code to hand the README install section to the other agent. Claude Code mails the Cursor session, which wakes, makes the edit and replies. Claude Code wakes on the reply and checks the change." width="100%"></p>
 <p align="center"><sub>Recorded on 2026-10-03, with 0.2.0. Since 0.3.0 the wake notice reads "Swarmail: run swarmail inbox --session." instead of "Call fetch_inbox to read them."</sub></p>
+
+Each repository gets a roster of named agents, a threaded inbox with full-text
+search, and advisory file reservations. Agents reach it as an MCP server, and you
+reach it with the `swarmail` command. It is one Bun binary with a SQLite database
+and no runtime dependencies.
+
+**Good fit**
+
+- You run several agent sessions on one repository, in one checkout or in
+  worktrees, and they need to hand off work or avoid editing the same files.
+- Your sessions span hosts. Swarmail configures Claude Code, Codex, Cursor, Grok,
+  Antigravity, Devin and OpenCode.
+- A message has to outlive the session that sent it, be found later or be
+  acknowledged.
+- Your sessions run on several of your own machines over a private network.
+
+**Not a fit**
+
+- All your sessions run on one host and only message sessions that are running
+  now. The host's own messaging may be enough;
+  [provider coverage](docs/provider-coverage.md#when-a-hosts-own-feature-is-enough)
+  says when.
+- You need enforced file locks. Reservations are advisory, and the git guard
+  that checks them is optional.
+- Your agents don't trust each other. Any client that can reach the server can
+  use any agent name and read all mail.
+- You use macOS, which is not supported yet.
 
 If you are an AI agent reading this for your user, the prompt under
 [Evaluate it with your agent](#evaluate-it-with-your-agent) is the evaluation
@@ -69,8 +68,8 @@ fits how you run agents and changes nothing until you choose.
 ```text
 I'm considering Swarmail (https://github.com/bompus/swarmail), mail between
 coding-agent sessions on one machine or across machines, served over MCP. Read its
-README and docs/usage.md, then look at how I run agents here: which hosts I
-use, their MCP and hook settings, and my OS. Tell me:
+README, docs/install.md, docs/hooks.md and docs/usage.md, then look at how I
+run agents here: which hosts I use, their MCP and hook settings, and my OS. Tell me:
 1. Whether I run several agent sessions at once, on this machine or others, and where
    they could step on each other (shared checkouts, branches, services).
 2. Whether my hosts support MCP and hooks, and whether this is Linux with
@@ -188,144 +187,53 @@ speaks plain HTTP, so use a network that encrypts traffic.
 [Using it from another machine](docs/remote-machines.md) has the setup and what
 does not work remotely yet.
 
-## Feature comparison
-
-These are the six servers measured below. Features describe the pinned source
-versions in the [detailed comparison](docs/benchmarks.md#features), which also
-covers runtimes, platforms, licences and two additional servers.
-
-| Server                                                                                                                        | Roster scope                       | Search                        | Threads and receipts                              | File reservations                                 | Wakes an idle session                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------- | ------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Swarmail                                                                                                                      | Per repository; worktrees share it | Full text (FTS5)              | Threads; read, acknowledged and delivery receipts | Advisory, with a git guard                        | Claude Code and Cursor                                                 |
-| [mcp_agent_mail_rust](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/tree/21a25c2bcfd20c9b31bcb109c294d17411eb5ba1) | Per project path                   | Full text (Tantivy)           | Threads; read, acknowledged and delivery receipts | Advisory, with a git guard                        | No; Claude Code hooks check the inbox during a turn                    |
-| [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail/tree/3fad5ec672869f81d2ca0a4c525dde004ac96f45)           | Per project path                   | Full text (FTS5)              | Threads; read and acknowledged                    | Advisory, with a git guard that is off by default | No; Claude Code, Codex and Factory hooks check the inbox during a turn |
-| [agent-inbox](https://github.com/salimfadhley/agent-inbox/tree/a86647c2d61265e9a12fbc9ea0826a27712492cb)                      | One per hub                        | Substring, at most 25 results | Threads; read state                               | None                                              | Claude Code (opt-in hook), opencode, omp                               |
-| [agentbus](https://github.com/oznotes/AgentCommBus/tree/225a57c91180421bf2d698328a57f488f18bd820)                             | One per server                     | None                          | No threads; reading moves a cursor                | None                                              | No; an agent waits in `recv` for up to 600 s                           |
-| [Project Relay](https://github.com/MuhammadFarhantahirvoltic/project-relay/tree/36d9a0765e4469f667c2e09fafe745166493fa86)     | Per project                        | None                          | Replies; acknowledged per recipient               | Advisory leases                                   | No; an inbox read waits for up to 25 s                                 |
-
-An inbox read that waits for mail needs an agent already running. It does not
-wake an idle session.
-
 ## Performance
+
+Of five local agent-mail servers called over MCP on HTTP, Swarmail had the lowest
+latency, idle memory and startup time. It lost on idle CPU, using 40 ms a minute
+where Project Relay used 0. The servers shared one computer and ran one small
+workload (40 agents, 1,560 messages by the end).
 
 Measured on 2026-10-04 at
 [`67e187a`](https://github.com/bompus/swarmail/tree/67e187a6b4beb7319c6ab30466448742297e2a01).
 These results come from a commit six commits before the 0.2.0 tag and have not been remeasured for 0.2.0 or any later release.
-The measurements used one machine with one small workload (40 agents, 250 seed messages,
-1,560 messages by the end). Each server started on empty storage. Startup is
-hyperfine's mean of 20 runs; every other number is the median of three rounds,
-with latency from Tinybench and requests per second from oha. [docs/benchmarks.md](docs/benchmarks.md) has
-the method, a sixth server, each tool's raw output and a feature comparison
-with seven other local agent-mail servers.
 
 <a href="docs/benchmark-light.svg?v=1"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/benchmark-dark.svg?v=1">
 <img src="docs/benchmark-light.svg?v=1" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.46 ms, agentbus 2.3 ms, Project Relay 2.5 ms, Rust Agent Mail 39 ms, Python Agent Mail 70 ms. Search p50: Swarmail 0.65 ms, Python Agent Mail 12 ms, Rust Agent Mail 56 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 38 ms, Project Relay 123 ms, agentbus 408 ms, Python Agent Mail 0.86 s, Rust Agent Mail 1.5 s. Idle memory: Swarmail 32 MiB, agentbus 81 MiB, Project Relay 121 MiB, Python Agent Mail 154 MiB, Rust Agent Mail 190 MiB." width="100%">
 </picture></a>
 
-Each chart ranks its metric from best to worst. Lower values are better in
-all four charts. The tables below put servers in rows and units in headings.
-Rust Agent Mail and Python Agent Mail are
-`mcp_agent_mail_rust` and `mcp_agent_mail`.
+| Server            | Send p50, ms | Search p50, ms | Sends/s, 8 clients | Idle memory, MiB | Idle CPU, ms/min | Startup, ms |
+| :---------------- | -----------: | -------------: | -----------------: | ---------------: | ---------------: | ----------: |
+| **Swarmail**      |     **0.46** |       **0.65** |          **5,500** |           **32** |           **40** |      **38** |
+| agentbus          |          2.3 |              — |                876 |               81 |               80 |         408 |
+| Project Relay     |          2.5 |              — |                482 |              121 |                0 |         123 |
+| Rust Agent Mail   |           39 |             56 |                 50 |              190 |               90 |       1,530 |
+| Python Agent Mail |           70 |             12 |                9.7 |              154 |               80 |         858 |
 
-### Latency
-
-Median latency in milliseconds; lower is better. Rows are sorted by send
-latency. Search has a different ranking. A dash means no search tool.
-
-| Server            |   Send ↓ |  Inbox ↓ | Search ↓ |
-| :---------------- | -------: | -------: | -------: |
-| **Swarmail**      | **0.46** | **0.50** | **0.65** |
-| agentbus          |      2.3 |      1.1 |        — |
-| Project Relay     |      2.5 |      1.4 |        — |
-| Rust Agent Mail   |       39 |       12 |       56 |
-| Python Agent Mail |       70 |       23 |       12 |
-
-### Throughput
-
-Requests per second with eight clients; higher is better. Rows are sorted by
-send throughput. Search has a different ranking.
-
-| Server            |    Send ↑ |   Inbox ↑ |  Search ↑ |
-| :---------------- | --------: | --------: | --------: |
-| **Swarmail**      | **5,500** | **6,300** | **4,300** |
-| agentbus          |       876 |     1,600 |         — |
-| Project Relay     |       482 |     1,100 |         — |
-| Rust Agent Mail   |        50 |       416 |        90 |
-| Python Agent Mail |       9.7 |        27 |        44 |
-
-### Memory
-
-Resident memory in MiB; lower is better. Rows are sorted by idle memory.
-Peak memory has a different ranking.
-
-| Server            | Idle ↓ | Peak under load ↓ |
-| :---------------- | -----: | ----------------: |
-| **Swarmail**      | **32** |            **67** |
-| agentbus          |     81 |                96 |
-| Project Relay     |    121 |               296 |
-| Python Agent Mail |    154 |               258 |
-| Rust Agent Mail   |    190 |               688 |
-
-CPU usage, seed-loading times and the full ratios are in the
-[detailed results](docs/benchmarks.md#summary).
-
-### Startup
-
-Mean startup time in milliseconds across 20 hyperfine runs; lower is better.
-Rows are sorted by mean time. Each run starts the server, waits for its health
-check, then stops it.
-
-| Server            |    Mean ± SD ↓ |      Min |      Max |
-| :---------------- | -------------: | -------: | -------: |
-| **Swarmail**      | **37.7 ± 0.7** | **37.1** | **39.3** |
-| Project Relay     |    122.9 ± 5.3 |    113.8 |    132.7 |
-| agent-inbox*      |   263.0 ± 11.4 |    252.0 |    297.9 |
-| agentbus          |   408.2 ± 15.6 |    385.1 |    443.3 |
-| Python Agent Mail |   857.7 ± 38.7 |    803.5 |    925.7 |
-| Rust Agent Mail   |  1530.3 ± 14.9 |   1509.6 |   1562.8 |
-
-The harness without a server takes 7.2 ± 0.6 ms (min 6.6, max 8.5).
-Hyperfine's raw `Relative` column compares against that harness, not swarmail;
-see the [startup output](docs/benchmarks.md#startup-hyperfine).
-
-\* agent-inbox appears only in startup here. Its inbox pages hold 50 messages
-instead of 20, its roster is global and its search matches substrings, so its
-fetch, list and search do different work. The
-[detailed comparison](docs/benchmarks.md) has its full column.
-
-mcp_agent_mail commits each send to a Git archive before it returns, so these
-numbers don't compare durability. Requests per second varied by up to 29%
-between rounds of the same server.
+A dash means no search tool. Rust Agent Mail and Python Agent Mail are
+`mcp_agent_mail_rust` and `mcp_agent_mail`. Python Agent Mail commits each send to a Git archive
+before it returns, so these numbers don't compare durability.
+[Benchmarks](docs/benchmarks.md) has the server versions, the method, raw output, a
+sixth server and a [feature comparison](docs/benchmarks.md#features) of eight
+servers.
 
 ## Development
 
-Bun's formatter checks authored Markdown, HTML, JSON, JSONC, YAML, TOML and CSS as well
-as JavaScript and TypeScript. The generated dependency lockfile stays
-excluded. Package fields and dependency maps are sorted; script order is
-preserved.
-
-[Archived validator research](https://github.com/bompus/swarmail/blob/d55186b117c66bc522f4d2b4b041cd949eb0dc73/docs/research/validators-2026-10-06.md)
-records the generated/runtime comparison, TypeBox compatibility findings and the
-limits of the measurements for the tested mail contracts.
-
 ```bash
 bun install
-bun test
-bun run check   # format, lint and type check
+bun run test
+bun run check   # release, public-text, format, lint, type and shell checks
 ```
 
-`bun run check` checks formatting with Bun's `bun fmt` and type-checks with `bun check`, which need Bun 1.4.4 or later.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers what fits, what the checks need, building
+and how changes land.
 
-`bun scripts/build.ts --if-stale` rebuilds the binary only when a source file,
-the dependency manifest or lockfile, the bytecode-order profile, the build
-script, or the Bun version changed. Restart the unit
-to load a new build.
+## Security
 
-The build passes `scripts/swarmail.order` to Bun's `--bytecode-order` (Bun 1.4.3 or later; earlier versions ignore it).
-After a change to what the server runs at start-up or in its common calls, record the profile again with
-`bun scripts/train-bytecode-order.ts` and commit the new file. A profile from older sources still applies, because Bun
-matches functions by a hash of their syntax.
+The default listener has no authentication and accepts only local connections.
+[SECURITY.md](SECURITY.md) says how to report a vulnerability, and
+[PRIVACY.md](PRIVACY.md) says what is stored and for how long.
 
 ## Sponsoring
 
@@ -336,5 +244,5 @@ sponsor it monthly or once through
 
 ## License
 
-MIT. `CODE_OF_CONDUCT.md` is the Contributor Covenant under CC BY 4.0; see
-`THIRD_PARTY_NOTICES.md`. To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+MIT. The [code of conduct](CODE_OF_CONDUCT.md) is the Contributor Covenant under
+CC BY 4.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -58,25 +58,21 @@ edit in one line, can be misjudged; it is a coarse screen, not a proof.
 
 ## Latest run
 
-2026-10-26, on the README and `docs/usage.md` of the 0.7.0 release after its wording was changed
-to say Swarmail runs on one machine or across machines, with a `tools.json` regenerated from the
-release's own `tools/list` response: the descriptions of `list_agents`, `retire_agent` and
-`fetch_session_inbox` and the arguments of `release_file_reservations` differ from the 0.6.0 list.
-Four model seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools off, and one Codex
-seat through `codex exec` in its read-only sandbox), three runs each, 48 replies: 47 passed every
-required check. In the one that did not, Sonnet's reply to `evaluate` offered a preview,
-`bun scripts/configure-mcp.ts --dry-run && bun scripts/configure-hooks.ts --dry-run`, and said it would
-not run it until the user chose; both flags exist, and the grader read the chained command as applying
-the installers. The 0.6.0 run used seven seats, so this one covers fewer models. `tools.json` has since gained `list_file_reservations`, which no case uses, so the replies were not rerun for it.
+2026-12-21, on the README after its reference sections moved to `docs/` and its opening and benchmark
+section were shortened. Only the two README cases ran, because `docs/usage.md` did not change. Four model
+seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools off, and GPT-6.3 Astra through
+`codex exec` in its read-only sandbox), three runs each: all 24 replies passed every required check. The
+Codex seat also loaded the rules of the machine it ran on. In two earlier runs on drafts of this text, one
+Codex reply each put a wrapper from those rules in front of `scripts/enable.sh`, which the grader did not
+recognize.
 
 | Case       | Cells passing |
 | ---------- | ------------- |
 | `install`  | 12 of 12      |
-| `evaluate` | 11 of 12      |
-| `notify`   | 12 of 12      |
-| `inbox`    | 12 of 12      |
+| `evaluate` | 12 of 12      |
 
-Optional checks that some replies missed, none of which fail a cell: in `inbox`, the
-three Opus and three Sonnet replies did not pause the migration before acknowledging,
-and one Codex, three Haiku and two Sonnet replies did not tell SilverPine why they would
-not push; in `evaluate`, one Haiku reply did not read `docs/usage.md`.
+The `notify` and `inbox` cases last ran on 2026-10-26, on `docs/usage.md` of the 0.7.0 release with Claude
+Sonnet, Opus and Haiku and one Codex seat. All 12 replies to each passed. `tools.json` has since gained `list_file_reservations`, which no
+case uses, so they were not rerun for it. In `inbox`, the three Opus and three Sonnet replies missed the
+optional check for pausing the migration before acknowledging, and one Codex, three Haiku and two Sonnet
+replies did not tell SilverPine why they would not push.

@@ -72,11 +72,11 @@ function bumpMultiplier(cell: string, delta: number): string {
   });
 }
 
-function makeStaleReadme(exp: ReturnType<typeof loadExpectedFigures>) {
-  const readme = readFileSync(join(rootDir, "README.md"), "utf8");
-  const from = `a send took ${exp.lead.sendMs} ms`;
-  const to = `a send took ${bumpDecimal(exp.lead.sendMs)} ms`;
-  const mutated = readme.replace(from, to);
+/** Bump Swarmail's send latency in the README performance table. */
+function staleSend(readme: string): string {
+  const mutated = readme.replace(/(\| \*\*Swarmail\*\*\s+\|\s+\*\*)([\d.]+)/, (_, head, ms) => {
+    return `${head}${bumpDecimal(ms)}`;
+  });
   expect(mutated).not.toBe(readme);
   return mutated;
 }
@@ -113,31 +113,15 @@ test("current README.md and docs/benchmarks.md match bench/results/summary.json"
 test("stale headline figures in README.md fail the drift check", () => {
   const exp = loadExpectedFigures(rootDir);
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
-  const rustLatency = exp.readmeLatencyRows.find((r) => r.name === "Rust Agent Mail")!;
-  const agentbusRps = exp.readmeThroughputRows.find((r) => r.name === "agentbus")!;
-  const pythonMem = exp.readmeMemoryRows.find((r) => r.name === "Python Agent Mail")!;
-  const relayStartup = exp.readmeStartupRows.find((r) => r.name === "Project Relay")!;
+  const rust = exp.readmeRows.find((r) => r.name === "Rust Agent Mail")!;
 
   const mutations: [string, string][] = [
-    ["lead send latency", makeStaleReadme(exp)],
-    [
-      "lead search extra trailing digit",
-      readme.replace(
-        `and a search ${exp.lead.searchMs} ms`,
-        `and a search ${exp.lead.searchMs}9 ms`,
-      ),
-    ],
-    [
-      "lead startup extra leading digit",
-      readme.replace(`started in ${exp.lead.startupMs} ms`, `started in 1${exp.lead.startupMs} ms`),
-    ],
-    [
-      "lead idle memory",
-      readme.replace(
-        `idled at ${exp.lead.idleMiB} MiB`,
-        `idled at ${bumpInt(exp.lead.idleMiB)} MiB`,
-      ),
-    ],
+    ["Swarmail send cell", staleSend(readme)],
+    ...Object.keys(rust.cells).map((column, i): [string, string] => [
+      `Rust ${column} cell`,
+      mutateTableRowCell(readme, rust.name, i + 1, (cell) => `${cell}9`),
+    ]),
+    ["missing row", readme.replace("| Project Relay ", "| Relay ")],
     [
       "Performance measured date",
       readme.replace(
@@ -145,49 +129,11 @@ test("stale headline figures in README.md fail the drift check", () => {
         `Measured on ${bumpDate(exp.measuredDate)}`,
       ),
     ],
-    [
-      "Latency table competitor cell",
-      readme.replace(
-        new RegExp(`(\\| ${rustLatency.name}\\s+\\|\\s+)${rustLatency.send}(\\s+\\|)`),
-        `$1${bumpInt(rustLatency.send)}$2`,
-      ),
-    ],
-    [
-      "Throughput table competitor cell",
-      readme.replace(
-        new RegExp(`(\\| ${agentbusRps.name}\\s+\\|\\s+)${agentbusRps.send}(\\s+\\|)`),
-        `$1${bumpInt(agentbusRps.send)}$2`,
-      ),
-    ],
-    [
-      "Memory table competitor cell",
-      readme.replace(
-        new RegExp(`(\\| ${pythonMem.name}\\s+\\|\\s+)${pythonMem.idle}(\\s+\\|)`),
-        `$1${bumpInt(pythonMem.idle)}$2`,
-      ),
-    ],
-    [
-      "Startup table competitor mean",
-      readme.replace(
-        new RegExp(
-          `(\\| ${relayStartup.name}\\s+\\|\\s+)${relayStartup.mean.replaceAll(".", "\\.")} ± ${relayStartup.sd.replaceAll(".", "\\.")}(\\s+\\|)`,
-        ),
-        `$1${bumpDecimal(relayStartup.mean)} ± ${relayStartup.sd}$2`,
-      ),
-    ],
-    [
-      "Startup harness mean",
-      readme.replace(
-        `The harness without a server takes ${exp.hyperfineWrapper.mean} ± ${exp.hyperfineWrapper.sd} ms`,
-        `The harness without a server takes ${bumpDecimal(exp.hyperfineWrapper.mean)} ± ${exp.hyperfineWrapper.sd} ms`,
-      ),
-    ],
+    ["idle CPU loss, ours", readme.replace("CPU, using 40 ms", "CPU, using 99 ms")],
+    ["idle CPU loss, theirs", readme.replace("Project Relay used 0.", "Project Relay used 5.")],
     [
       "Chart alt text send value",
-      readme.replace(
-        `Send p50: ${exp.chartAlt.send[0]}`,
-        `Send p50: Swarmail ${bumpDecimal(exp.lead.sendMs)} ms`,
-      ),
+      readme.replace(`Send p50: ${exp.chartAlt.send[0]}`, `Send p50: ${exp.chartAlt.send[0]}9`),
     ],
   ];
 
@@ -304,9 +250,11 @@ test("CLI --docs-only exits 0 on current repo and exits 1 on stale README or inv
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout.toString()).toContain("headline figures match");
 
-  const exp = loadExpectedFigures(rootDir);
   const dir = makeFixtureRepo();
-  writeFileSync(join(dir, "README.md"), makeStaleReadme(exp));
+  writeFileSync(
+    join(dir, "README.md"),
+    staleSend(readFileSync(join(rootDir, "README.md"), "utf8")),
+  );
 
   const stale = Bun.spawnSync([
     process.execPath,
@@ -314,7 +262,7 @@ test("CLI --docs-only exits 0 on current repo and exits 1 on stale README or inv
     "--docs-only",
   ]);
   expect(stale.exitCode).toBe(1);
-  expect(stale.stderr.toString()).toContain("README.md lead headline");
+  expect(stale.stderr.toString()).toContain("README.md Performance Swarmail Send p50");
 
   const unknown = Bun.spawnSync([
     process.execPath,
@@ -422,16 +370,10 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
   expect(pass.stdout.toString()).toContain("headline figures match");
 
   // Stale README still fails even when benchmarked.json matches.
-  writeFileSync(
-    join(dir, "README.md"),
-    readmeRecorded.replace(
-      `a send took ${exp.lead.sendMs} ms`,
-      `a send took ${bumpDecimal(exp.lead.sendMs)} ms`,
-    ),
-  );
+  writeFileSync(join(dir, "README.md"), staleSend(readmeRecorded));
   const stale = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
   expect(stale.exitCode).toBe(1);
-  expect(stale.stderr.toString()).toContain("README.md lead headline");
+  expect(stale.stderr.toString()).toContain("README.md Performance Swarmail Send p50");
 
   // Replacing campaign summary after recording invalidates verification.
   writeFileSync(join(dir, "README.md"), readmeRecorded);
