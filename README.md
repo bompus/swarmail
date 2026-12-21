@@ -135,7 +135,7 @@ Start a new agent session and edit a file in a repository. The register hook
 gives the session a name such as `BlueLake`. Run `swarmail who` in that
 repository to see it.
 
-[Install in detail](docs/install.md) covers which files each step writes, WSL,
+[Install in detail](docs/install.md) covers how each step picks hosts, WSL,
 Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
 optional git guard.
 
@@ -179,7 +179,7 @@ OpenCode, Codex and Grok targets.
 
 ## Using it from another machine
 
-The server listens on `127.0.0.1` only. To serve sessions on other machines,
+By default the server listens on `127.0.0.1` only. To serve sessions on other machines,
 make one machine the hub. Give it a second listener on a private-network address,
 such as a Tailscale IP, and share a bearer token with the others. That listener
 speaks plain HTTP, so use a network that encrypts traffic.
