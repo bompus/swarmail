@@ -4,7 +4,7 @@ The [README](../README.md#install) has the short version of these steps.
 
 Requires [Bun](https://bun.sh) 1.4.2 or newer on Linux with systemd or on
 Windows 10 or 11. WSL 2 with systemd enabled counts as Linux, and step 3 can
-register Windows-side hosts against the server running in WSL. Run swarmail
+register Windows-side hosts against the server running in WSL. Run Swarmail
 either in WSL or natively on Windows, not both: both servers use port 18765,
 which mirrored WSL networking shares with Windows. macOS is not supported
 yet.
@@ -62,7 +62,7 @@ yet.
    calling `macro_start_session`.
 
 4. Install the hooks: the register hook for every installed host, the wake
-   hook for Claude Code and Cursor, and the swarmail mod for Claude Code. A
+   hook for Claude Code and Cursor, and the Swarmail mod for Claude Code. A
    host counts as installed when its config directory exists. Add `--dry-run`
    to preview the edits. With `--no-claude-mod`, new Claude Code sessions don't
    load the mod (one installed before included) and use the wake hook.

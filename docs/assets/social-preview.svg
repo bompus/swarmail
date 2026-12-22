@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="swarmail-social-preview-title swarmail-social-preview-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="swarmail-social-preview-title">swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
-  <desc id="swarmail-social-preview-desc">swarmail banner: Mail between coding-agent sessions, on one machine or across machines — MCP server, Threaded inbox and search, File reservations, Wake on mail. One Bun binary · SQLite · localhost by default · MIT.</desc>
+  <title id="swarmail-social-preview-title">Swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
+  <desc id="swarmail-social-preview-desc">Swarmail banner: Mail between coding-agent sessions, on one machine or across machines — MCP server, Threaded inbox and search, File reservations, Wake on mail. One Bun binary · SQLite · localhost by default · MIT.</desc>
   <defs>
     <linearGradient id="swarmail-social-preview-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070b18"/>
@@ -36,7 +36,7 @@
     <path d="M9 18 L32 35 L55 18" fill="none" stroke="url(#swarmail-social-preview-mark)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="54" cy="14" r="7" fill="#5eead4"/>
   </g>
-  <text x="94" y="294" font-size="110" font-weight="900" letter-spacing="-2.2" fill="url(#swarmail-social-preview-brand)">swarmail</text>
+  <text x="94" y="294" font-size="110" font-weight="900" letter-spacing="-2.2" fill="url(#swarmail-social-preview-brand)">Swarmail</text>
   <text x="96" y="356" font-size="38" font-weight="400" fill="#c0c9e0">Mail between coding-agent sessions,</text>
   <text x="96" y="404" font-size="38" font-weight="400" fill="#c0c9e0">on one machine or across machines</text>
   <rect x="96" y="452" width="164" height="46" rx="23" fill="rgba(255, 255, 255, 0.05)" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
