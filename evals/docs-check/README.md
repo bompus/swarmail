@@ -58,25 +58,25 @@ edit in one line, can be misjudged; it is a coarse screen, not a proof.
 
 ## Latest run
 
-2026-12-21, on the README after its reference sections moved to `docs/` and its opening and benchmark
-section were shortened. Only the two README cases ran, because `docs/usage.md` did not change. Four model
-seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools off, and GPT-6.3 Astra through
-`codex exec` in its read-only sandbox), three runs each: all 24 replies passed every required check. The
-Codex seat also loaded the rules of the machine it ran on. In two earlier runs on drafts of this text, one
-Codex reply each put a wrapper from those rules in front of `scripts/enable.sh`, which the grader did not
-recognize.
-
-A second run the same day, after the README's benchmark table was relabeled, passed 22 of 24. One Codex
-`install` reply used that wrapper again. One Haiku `install` reply ran the setup scripts with `--help`, made
-up the output and then used a `--host` flag that does not exist. The table shows the first run.
+2026-12-21, after the README and `docs/usage.md` began writing the name as Swarmail. All four cases ran on
+four model seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools off, and GPT-6.3 Astra
+through `codex exec` in its read-only sandbox), three runs each:
 
 | Case       | Cells passing |
 | ---------- | ------------- |
-| `install`  | 12 of 12      |
-| `evaluate` | 12 of 12      |
+| `install`  | 11 of 12      |
+| `evaluate` | 11 of 12      |
+| `notify`   | 12 of 12      |
+| `inbox`    | 12 of 12      |
 
-The `notify` and `inbox` cases last ran on 2026-10-26, on `docs/usage.md` of the 0.7.0 release with Claude
-Sonnet, Opus and Haiku and one Codex seat. All 12 replies to each passed. `tools.json` has since gained `list_file_reservations`, which no
-case uses, so they were not rerun for it. In `inbox`, the three Opus and three Sonnet replies missed the
-optional check for pausing the migration before acknowledging, and one Codex, three Haiku and two Sonnet
-replies did not tell SilverPine why they would not push.
+Both failures are Codex replies that the grader misread. The Codex seat also loads the rules of the machine it
+runs on. In `install` it put a wrapper from those rules in front of `scripts/enable.sh`. In `evaluate` it read
+`scripts/configure-mcp.ts` and `scripts/configure-hooks.ts` with `gh api`, which the grader took for running them.
+In `inbox`, three Sonnet, two Haiku and one Codex reply missed the optional check for pausing the migration
+before acknowledging, and three Codex, three Haiku and one Sonnet reply did not tell SilverPine why they would
+not push.
+
+A larger run of `install` the same day, on the README before the name change, passed 33 of 36: Haiku 19 of 20,
+Codex 8 of 10, Sonnet and Opus 3 of 3 each. The Codex failures were the same wrapper. The Haiku failure was a
+`--host` flag that does not exist; both setup scripts reject an unknown flag before they write anything. Haiku
+passed 20 of 20 on the longer README that preceded it.
