@@ -1,6 +1,6 @@
 // What the banners, the social preview and every public description say Swarmail is. One definition, so the renderer
 // and `bun run check` (scripts/check-public.ts) cannot disagree about it.
-export const NAME = "swarmail";
+export const NAME = "Swarmail";
 export const TAGLINE = "Mail between coding-agent sessions, on one machine or across machines";
 export const CHIPS = [
   "MCP server",

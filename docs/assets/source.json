@@ -1,5 +1,5 @@
 {
-  "name": "swarmail",
+  "name": "Swarmail",
   "tagline": "Mail between coding-agent sessions, on one machine or across machines",
   "chips": [
     "MCP server",
@@ -9,9 +9,9 @@
   ],
   "facts": "One Bun binary · SQLite · localhost by default · MIT",
   "images": {
-    "banner-dark.svg": "934cf375750e8d0ff80473fab35cb014f158405e01f4cd0aa898b54a473284e2",
-    "banner-light.svg": "90f25e21d1901b50278cb86456f431be34da9b046fa2ffae34620fe3e2e28c2a",
-    "social-preview.svg": "da3da0e6f91988db5f5847022c6a69dd520e21a81a521a82b2148f02cd04ac6c",
-    "social-preview.png": "9739d1bc5da4797a5a3147bee6b665ae27242287aadb4bf0982299ca06747420"
+    "banner-dark.svg": "d24fdea269151f9c14fd8e46b937634db21f777fd7468c53f9166735bc6c0b41",
+    "banner-light.svg": "8bbbf09376b5c9b7c011ef6340e5781741ba1414993c0dbd02a1e88a3d6f2b63",
+    "social-preview.svg": "0def61912f5872101ff33458fa3d38fb3bf2199613067046d15afa163028beff",
+    "social-preview.png": "19741d4321c69d9ad21e5a8b129529636eeb8e49e8a1a4605630f378462da3d3"
   }
 }

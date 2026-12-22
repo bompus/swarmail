@@ -7,7 +7,7 @@ import { publicProblems, readable } from "../scripts/check-public.ts";
 import { IMAGES, STALE_SCOPE, TAGLINE, assetText } from "../scripts/lib/brand.ts";
 
 const roots: string[] = [];
-const npmBanner = `<picture><source srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=1"><img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=1" alt="swarmail: ${TAGLINE}"></picture>`;
+const npmBanner = `<picture><source srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=1"><img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=1" alt="Swarmail: ${TAGLINE}"></picture>`;
 afterEach(() => {
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true });
@@ -29,7 +29,7 @@ function tree(files: Record<string, string> = {}) {
     }),
   );
   write("docs/assets/source.json", JSON.stringify({ ...assetText(), images }));
-  write("README.md", `<img alt="swarmail: ${TAGLINE}">`);
+  write("README.md", `<img alt="Swarmail: ${TAGLINE}">`);
   write("packages/mcp-relay/README.md", npmBanner);
   for (const [path, text] of Object.entries(files)) {
     write(path, text);
@@ -82,16 +82,16 @@ test("a folder counts every text file under it", () => {
 });
 
 test("names a README banner whose alt text differs from the tagline", () => {
-  const root = tree({ "README.md": '<img alt="swarmail: Local mail">' });
+  const root = tree({ "README.md": '<img alt="Swarmail: Local mail">' });
   expect(publicProblems(root, [])).toEqual([
-    `README.md: banner alt text must read "swarmail: ${TAGLINE}"`,
+    `README.md: banner alt text must read "Swarmail: ${TAGLINE}"`,
   ]);
 });
 
 test.each([
   "# swarmail-mcp",
-  `<img alt="swarmail: ${TAGLINE}">`,
-  `<picture><source srcset="../../docs/assets/banner-dark.svg"><img src="../../docs/assets/banner-light.svg" alt="swarmail: ${TAGLINE}"></picture>`,
+  `<img alt="Swarmail: ${TAGLINE}">`,
+  `<picture><source srcset="../../docs/assets/banner-dark.svg"><img src="../../docs/assets/banner-light.svg" alt="Swarmail: ${TAGLINE}"></picture>`,
   npmBanner.replace("banner-light.svg", "missing.svg"),
   npmBanner.replace("banner-dark.svg", "missing.svg"),
   npmBanner.replace(TAGLINE, "Outdated description"),

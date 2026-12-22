@@ -24,7 +24,7 @@ session-start hook.
 
 ## Waking sessions
 
-Claude Code sessions wake through the swarmail mod (`src/claude-wake-mod.js`),
+Claude Code sessions wake through the Swarmail mod (`src/claude-wake-mod.js`),
 which waits for mail for as long as the session runs. The installer copies it to
 `~/.local/share/swarmail/claude-plugin` and adds that directory to
 `env.CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`, so every Claude
@@ -49,7 +49,7 @@ Native Cursor uses `postToolUse` additional context; Devin uses
 uses a `PreInvocation` user message. Checks are bounded and use
 `GET /wait?session=<id>&timeout=0`, which returns immediately and keeps the
 wake cursor's delivery suppression. Message bodies and read/ack receipts
-stay in swarmail. Devin and Antigravity can continue at Stop when new mail
+stay in Swarmail. Devin and Antigravity can continue at Stop when new mail
 is already present; their synchronous hooks cannot wait indefinitely for
 mail arriving after the session has stopped. These hooks add information;
 the receiver decides whether its current task needs to pause.

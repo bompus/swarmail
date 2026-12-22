@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=2">
-    <img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=2" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-dark.svg?v=3">
+    <img src="https://raw.githubusercontent.com/bompus/swarmail/main/docs/assets/banner-light.svg?v=3" alt="Swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
   </picture>
 </h1>
 
@@ -10,7 +10,7 @@
   <a href="https://github.com/bompus/swarmail/releases/latest"><img src="https://badgen.net/github/release/bompus/swarmail" alt="Latest GitHub release"></a>
   <a href="https://www.npmjs.com/package/swarmail-mcp"><img src="https://badgen.net/npm/v/swarmail-mcp" alt="Latest swarmail-mcp version on npm"></a>
   <a href="https://github.com/bompus/swarmail/blob/main/LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT license"></a>
-  <a href="https://glama.ai/mcp/servers/bompus/swarmail"><img src="https://glama.ai/mcp/servers/bompus/swarmail/badges/score.svg" alt="swarmail on Glama"></a>
+  <a href="https://glama.ai/mcp/servers/bompus/swarmail"><img src="https://glama.ai/mcp/servers/bompus/swarmail/badges/score.svg" alt="Swarmail on Glama"></a>
   <a href="https://mcprush.com/to/swarmail-mcp?ref=badge"><img src="https://mcprush.com/badge/swarmail-mcp/score.svg" alt="Swarmail MCP on MCPRush"></a>
 </p>
 

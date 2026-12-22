@@ -203,7 +203,7 @@ ${envelopeMark(`${id}-mark`, theme.brandStart, 118, 96, 62)}
 ${line2 ? `  <text x="96" y="404" font-size="38" font-weight="400" fill="${theme.tagline}">${esc(line2)}</text>` : ""}
 ${chipEls}
   <text x="96" y="576" font-size="22" font-weight="400" fill="${theme.facts}">${esc(FACTS)}</text>
-  <text x="1184" y="576" font-size="22" font-weight="700" fill="${theme.repoUrl}" text-anchor="end">github.com/bompus/${esc(NAME)}</text>
+  <text x="1184" y="576" font-size="22" font-weight="700" fill="${theme.repoUrl}" text-anchor="end">github.com/bompus/swarmail</text>
 </svg>
 `;
 }

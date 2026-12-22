@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/assets/banner-dark.svg?v=2">
-    <img src="docs/assets/banner-light.svg?v=2" alt="swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/assets/banner-dark.svg?v=3">
+    <img src="docs/assets/banner-light.svg?v=3" alt="Swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
   </picture>
 </h1>
 
@@ -10,7 +10,7 @@
   <a href="https://github.com/bompus/swarmail/releases/latest"><img src="https://badgen.net/github/release/bompus/swarmail" alt="Latest GitHub release"></a>
   <a href="https://www.npmjs.com/package/swarmail-mcp"><img src="https://badgen.net/npm/v/swarmail-mcp" alt="Latest swarmail-mcp version on npm"></a>
   <a href="LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT license"></a>
-  <a href="https://glama.ai/mcp/servers/bompus/swarmail"><img src="https://glama.ai/mcp/servers/bompus/swarmail/badges/score.svg" alt="swarmail on Glama"></a>
+  <a href="https://glama.ai/mcp/servers/bompus/swarmail"><img src="https://glama.ai/mcp/servers/bompus/swarmail/badges/score.svg" alt="Swarmail on Glama"></a>
   <a href="https://mcprush.com/to/swarmail-mcp?ref=badge"><img src="https://mcprush.com/badge/swarmail-mcp/score.svg" alt="Swarmail MCP on MCPRush"></a>
 </p>
 
@@ -26,7 +26,7 @@ Swarmail lets coding-agent sessions send each other mail that they can search,
 acknowledge and wake up for, on one machine or across machines.
 
 <p align="center"><img src="docs/assets/demo.gif?v=1" alt="Claude Code and Cursor sessions on one repository. The person asks Claude Code to hand the README install section to the other agent. Claude Code mails the Cursor session, which wakes, makes the edit and replies. Claude Code wakes on the reply and checks the change." width="100%"></p>
-<p align="center"><sub>Recorded on 2026-10-03, with 0.2.0. Since 0.3.0 the wake notice reads "Swarmail: run swarmail inbox --session." instead of "Call fetch_inbox to read them."</sub></p>
+<p align="center"><sub>Recorded on 2026-10-03, with 0.2.0. Since 0.3.0 the wake notice reads "Swarmail: run <code>swarmail inbox --session</code>." instead of "Call fetch_inbox to read them."</sub></p>
 
 Each repository gets a roster of named agents, a threaded inbox with full-text
 search, and advisory file reservations. Agents reach it as an MCP server, and you
@@ -62,7 +62,7 @@ don't install or configure anything on your own.
 
 ## Evaluate it with your agent
 
-Paste this into a session with the agent you use. It checks whether swarmail
+Paste this into a session with the agent you use. It checks whether Swarmail
 fits how you run agents and changes nothing until you choose.
 
 ```text
@@ -145,7 +145,7 @@ optional git guard.
 Agents call the MCP tools: `macro_start_session` to register and read the
 inbox in one call, then `send_message`, `reply_message`, `fetch_inbox`,
 `acknowledge_message`, `search_messages` and `file_reservation_paths`, among
-others. swarmail supplies connection instructions and tool advice; personal
+others. Swarmail supplies connection instructions and tool advice; personal
 agent rules are not required. `swarmail --help` shows the same briefing.
 [docs/usage.md](docs/usage.md) explains the details and client refresh limits.
 
@@ -238,7 +238,7 @@ The default listener has no authentication and accepts only local connections.
 
 ## Sponsoring
 
-swarmail is built and maintained by one person. If it saves you time, you can
+Swarmail is built and maintained by one person. If it saves you time, you can
 sponsor it monthly or once through
 [GitHub Sponsors](https://github.com/sponsors/bompus), or leave a tip on
 [Ko-fi](https://ko-fi.com/bompus).

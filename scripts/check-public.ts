@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   ASSET_SOURCE,
   IMAGES,
+  NAME,
   PUBLIC_PATHS,
   STALE_SCOPE,
   TAGLINE,
@@ -57,16 +58,16 @@ export function publicProblems(root: string, paths = PUBLIC_PATHS): string[] {
     }
   }
   const readme = join(root, "README.md");
-  if (existsSync(readme) && !readFileSync(readme, "utf8").includes(`alt="swarmail: ${TAGLINE}"`)) {
-    problems.push(`README.md: banner alt text must read "swarmail: ${TAGLINE}"`);
+  if (existsSync(readme) && !readFileSync(readme, "utf8").includes(`alt="${NAME}: ${TAGLINE}"`)) {
+    problems.push(`README.md: banner alt text must read "${NAME}: ${TAGLINE}"`);
   }
   const npmReadme = "packages/mcp-relay/README.md";
   const npmPath = join(root, npmReadme);
   const npmText = existsSync(npmPath) ? readFileSync(npmPath, "utf8") : "";
   const banner =
     /<picture\b[\s\S]*?<\/picture>/.exec(npmText.replace(/<!--[\s\S]*?-->/g, ""))?.[0] ?? "";
-  if (!banner.includes(`alt="swarmail: ${TAGLINE}"`)) {
-    problems.push(`${npmReadme}: banner alt text must read "swarmail: ${TAGLINE}"`);
+  if (!banner.includes(`alt="${NAME}: ${TAGLINE}"`)) {
+    problems.push(`${npmReadme}: banner alt text must read "${NAME}: ${TAGLINE}"`);
   }
   for (const [attribute, image] of [
     ["src", "banner-light.svg"],

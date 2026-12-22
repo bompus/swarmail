@@ -9,6 +9,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - The README keeps the short install and usage steps; full install, command, settings, hook and remote-machine reference moved to `docs/`.
 - The README opens with who Swarmail suits and shows one benchmark chart and one table; the feature comparison and full results are in `docs/benchmarks.md`.
 - Comparison tables list Swarmail first and the other servers in a stated order, under one name each.
+- The banners, social preview and documentation write the name as Swarmail. The `swarmail` command, package names and URLs are unchanged.
 
 ## 0.11.1 - 2026-12-13
 
