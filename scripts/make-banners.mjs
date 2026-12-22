@@ -6,7 +6,15 @@
 // Usage: bun scripts/make-banners.mjs [--png] [--out <dir>]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -750,6 +758,31 @@ export function writeSourceManifest({ outDir, config = DEFAULT_CONFIG, files = G
 }
 
 /**
+ * Whether the committed social-preview.png still shows this run's social preview: source.json records
+ * that exact PNG, and the SVG it was made from has not changed.
+ * @param {string} outDir
+ * @param {Array<{ file: string, svg: string }>} outputs
+ */
+function socialPngIsCurrent(outDir, outputs) {
+  /** @param {string} file */
+  const path = (file) => join(outDir, file);
+  if (
+    !["source.json", "social-preview.svg", "social-preview.png"].every((f) => existsSync(path(f)))
+  ) {
+    return false;
+  }
+  const recorded = JSON.parse(readFileSync(path("source.json"), "utf8")).images;
+  const hash = createHash("sha256")
+    .update(readFileSync(path("social-preview.png")))
+    .digest("hex");
+  const social = outputs.find((o) => o.file === "social-preview.svg");
+  return (
+    recorded?.["social-preview.png"] === hash &&
+    readFileSync(path("social-preview.svg"), "utf8") === social?.svg
+  );
+}
+
+/**
  * Generate banner-dark.svg, banner-light.svg, and social-preview.svg (and optionally
  * social-preview.png and source.json). Renders into a staging directory first so a
  * rasterizer or layout failure leaves existing files in `outDir` untouched, and keeps
@@ -804,6 +837,11 @@ export function generateBanners({
         CANVAS.socialPreview.width,
         CANVAS.socialPreview.height,
       );
+      writtenFiles.push("social-preview.png");
+    }
+
+    if (!renderPng && config.sourceJson && socialPngIsCurrent(outDir, outputs)) {
+      copyFileSync(join(outDir, "social-preview.png"), join(stageDir, "social-preview.png"));
       writtenFiles.push("social-preview.png");
     }
 
