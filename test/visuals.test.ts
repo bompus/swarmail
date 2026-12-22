@@ -163,8 +163,8 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
       readFileSync(join(dir, file), "utf8"),
     );
     if (file.startsWith("banner-")) {
-      expect(committed, `docs/assets/${file} should use normalized 74px/800 wordmark`).toContain(
-        'font-size="74" font-weight="800"',
+      expect(committed, `docs/assets/${file} should use the shared 84px/800 wordmark`).toContain(
+        'font-size="84" font-weight="800"',
       );
     }
   }

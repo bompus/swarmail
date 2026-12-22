@@ -76,13 +76,15 @@ export function svgDoc(
   let out = parts.body;
   let height = parts.h;
   if (parts.note || parts.noteRight) {
-    height += 28;
-    const y = height - 11;
+    // Both notes share a line only where they cannot meet in the wider fallback fonts.
+    const stacked = parts.w < 820 && parts.note && parts.noteRight;
+    height += stacked ? 46 : 28;
+    const y = height - (stacked ? 29 : 11);
     if (parts.note) {
       out += `\n<text x="20" y="${y}" font-size="11.5" fill="${theme.muted}" text-anchor="start" font-weight="400">${escSvg(parts.note)}</text>`;
     }
     if (parts.noteRight) {
-      out += `\n<text x="${parts.w - 20}" y="${y}" font-size="11.5" fill="${theme.muted}" text-anchor="end" font-weight="600">${escSvg(parts.noteRight)}</text>`;
+      out += `\n<text x="${parts.w - 20}" y="${height - 11}" font-size="11.5" fill="${theme.muted}" text-anchor="end" font-weight="600">${escSvg(parts.noteRight)}</text>`;
     }
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${parts.w}" height="${height}" viewBox="0 0 ${parts.w} ${height}" role="img" aria-labelledby="${titleId} ${descId}" ${SVG_FONT}>
