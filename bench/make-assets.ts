@@ -199,26 +199,28 @@ function renderPanel(
   );
   const parts: string[] = [
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${theme.panelBg}" stroke="${theme.grid}"/>`,
-    `<text x="${x + pad}" y="${y + 26}" font-size="14.5" font-weight="700" fill="${theme.text}" text-anchor="start">${escSvg(panel.title)}</text>`,
-    `<text x="${x + w - pad}" y="${y + 26}" font-size="11.5" font-weight="400" fill="${theme.muted}" text-anchor="end">${escSvg(panel.subtitle)}</text>`,
+    `<text x="${x + pad}" y="${y + 26}" font-size="16.5" font-weight="700" fill="${theme.text}" text-anchor="start">${escSvg(panel.title)}</text>`,
+    `<text x="${x + w - pad}" y="${y + 26}" font-size="12.5" font-weight="400" fill="${theme.muted}" text-anchor="end">${escSvg(panel.subtitle)}</text>`,
   ];
 
-  const rowStart = y + 50;
-  const rowStep = 33;
+  const rowStart = y + 54;
+  const rowStep = 37;
   panel.rows.forEach((row, idx) => {
     const ry = rowStart + idx * rowStep;
     const labelFill = row.ours ? theme.oursText : theme.text;
     const labelWeight = row.ours ? 700 : 400;
+    if (row.ours) {
+      parts.push(
+        `<rect x="${x + 6}" y="${ry - 17}" width="${w - 12}" height="35" rx="6" fill="${theme.ours}" fill-opacity="0.13"/>`,
+      );
+    }
     parts.push(
-      `<text x="${x + pad}" y="${ry}" font-size="12" font-weight="${labelWeight}" fill="${labelFill}" text-anchor="start">${escSvg(row.label)}</text>`,
+      `<text x="${x + pad}" y="${ry}" font-size="13.5" font-weight="${labelWeight}" fill="${labelFill}" text-anchor="start">${escSvg(row.label)}</text>`,
     );
 
     if (row.value === null) {
       parts.push(
-        `<text x="${x + w - pad}" y="${ry}" font-size="11.5" font-style="italic" fill="${theme.muted}" text-anchor="end">${escSvg(row.valueLabel)}</text>`,
-      );
-      parts.push(
-        `<rect x="${x + pad}" y="${ry + 7}" width="${barW}" height="7" rx="3.5" fill="${theme.track}"/>`,
+        `<text x="${x + w - pad}" y="${ry}" font-size="13" font-style="italic" fill="${theme.muted}" text-anchor="end">${escSvg(row.valueLabel)}</text>`,
       );
       return;
     }
@@ -226,21 +228,17 @@ function renderPanel(
     const pillW = row.ratioLabel ? Math.max(38, row.ratioLabel.length * 7 + 12) : 0;
     const valX = row.ratioLabel ? x + w - pad - pillW - 8 : x + w - pad;
     parts.push(
-      `<text x="${valX}" y="${ry}" font-size="12.5" font-weight="${row.ours ? 700 : 600}" fill="${row.ours ? theme.oursText : theme.text}" text-anchor="end">${escSvg(row.valueLabel)}</text>`,
+      `<text x="${valX}" y="${ry}" font-size="14" font-weight="${row.ours ? 700 : 600}" fill="${row.ours ? theme.oursText : theme.text}" text-anchor="end">${escSvg(row.valueLabel)}</text>`,
     );
 
     if (row.ratioLabel) {
       const pillX = x + w - pad - pillW;
       parts.push(
-        `<rect x="${pillX}" y="${ry - 12}" width="${pillW}" height="16" rx="8" fill="${theme.pillBg}"/>`,
-        `<text x="${pillX + pillW / 2}" y="${ry}" font-size="10.5" font-weight="600" fill="${theme.pillText}" text-anchor="middle">${escSvg(row.ratioLabel)}</text>`,
+        `<text x="${pillX + pillW}" y="${ry}" font-size="13" font-weight="400" fill="${theme.muted}" text-anchor="end">${escSvg(row.ratioLabel)}</text>`,
       );
     }
 
     const fillW = maxVal > 0 ? Math.max(6, Math.round((row.value / maxVal) * barW)) : 0;
-    parts.push(
-      `<rect x="${x + pad}" y="${ry + 7}" width="${barW}" height="7" rx="3.5" fill="${theme.track}"/>`,
-    );
     if (fillW > 0) {
       parts.push(
         `<rect x="${x + pad}" y="${ry + 7}" width="${fillW}" height="7" rx="3.5" fill="${row.ours ? theme.ours : theme.other}"/>`,
@@ -258,16 +256,17 @@ export function renderBenchmarkSvg(
 ): string {
   const theme = CHART_THEMES[mode];
   const { panels, stripText, heading, desc } = buildPanels(summary);
-  const w = 960;
-  const panelW = 452;
+  // GitHub scales the chart to the column, so a narrower canvas means larger text at every width.
+  const w = 760;
+  const panelW = 352;
   const maxRows = Math.max(1, ...panels.map((p) => p.rows.length));
-  const panelH = Math.max(216, 51 + maxRows * 33);
+  const panelH = Math.max(216, 54 + maxRows * 37);
   const gap = 16;
   const topY = 82;
 
   const body = [
-    `<text x="20" y="30" font-size="17" font-weight="700" fill="${theme.text}" text-anchor="start">${escSvg(heading)}</text>`,
-    `<text x="${w - 20}" y="30" font-size="11.5" font-weight="400" fill="${theme.muted}" text-anchor="end">×N: value relative to Swarmail</text>`,
+    `<text x="20" y="30" font-size="20" font-weight="700" fill="${theme.text}" text-anchor="start">${escSvg(heading)}</text>`,
+    `<text x="${w - 20}" y="30" font-size="12.5" font-weight="400" fill="${theme.muted}" text-anchor="end">×N: value relative to Swarmail</text>`,
     summaryStrip(theme, { x: 20, y: 42, w: w - 40, summary: stripText }),
     renderPanel(theme, panels[0]!, 20, topY, panelW, panelH),
     renderPanel(theme, panels[1]!, 20 + panelW + gap, topY, panelW, panelH),

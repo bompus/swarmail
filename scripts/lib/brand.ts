@@ -3,10 +3,10 @@
 export const NAME = "Swarmail";
 export const TAGLINE = "Mail between coding-agent sessions, on one machine or across machines";
 export const CHIPS = [
-  "MCP server",
-  "Threaded inbox and search",
+  "MCP server and CLI",
+  "Searchable inbox",
   "File reservations",
-  "Wake on mail",
+  "Wakes sessions on mail",
 ];
 export const FACTS = "One Bun binary · SQLite · localhost by default · MIT";
 
