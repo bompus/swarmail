@@ -113,7 +113,7 @@ jobs:
           fi
       # Node is here only for npm: trusted publishing needs npm 11.5.1 or later, which Bun does not provide.
       # Node 24.22.2 ships npm 11.19.1.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.2
           package-manager-cache: false
@@ -158,7 +158,7 @@ jobs:
           echo "::error::$name@$version never appeared on the npm registry"
           exit 1
       - name: Install cosign
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Download and verify mcp-publisher
         run: |
           set -euo pipefail
