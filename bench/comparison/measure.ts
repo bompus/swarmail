@@ -39,6 +39,7 @@ import {
   treeThreads,
   withTarget,
   type Op,
+  type Product,
   type Req,
 } from "./products.ts";
 
@@ -120,6 +121,12 @@ async function oha(base: string, reqs: Req[], out: string) {
     wall_seconds: (performance.now() - began) / 1000,
   };
 }
+
+/** Which build of a server ran, so summarize.ts can refuse a run whose servers changed between stages. */
+const build = (p: Product, binary: string) => ({
+  identity: p.identity(),
+  binary_sha256: binary.startsWith("/") ? fileHash(binary) : null,
+});
 
 async function arm(name: string, output: string) {
   const p = product(name);
@@ -242,9 +249,8 @@ async function arm(name: string, output: string) {
     }
     const record = {
       product: name,
-      identity: p.identity(),
       binary: s.argv[0],
-      binary_sha256: s.argv[0]!.startsWith("/") ? fileHash(s.argv[0]!) : null,
+      ...build(p, s.argv[0]!),
       bun: Bun.version,
       oha: spawnSync(OHA, ["--version"], { encoding: "utf8" }).stdout.trim(),
       tinybench: JSON.parse(
@@ -310,6 +316,19 @@ function startupStage(output: string, products: string[]) {
   // hyperfine -N splits each command like a shell does, so paths with spaces need quotes.
   const command = (...argv: string[]) =>
     [process.execPath, wrapper, ...argv].map((a) => `'${a}'`).join(" ");
+  writeFileSync(
+    join(startup, "builds.json"),
+    JSON.stringify(
+      Object.fromEntries(
+        products.map((name) => {
+          const p = product(name);
+          return [name, build(p, p.command(storage, PORT).argv[0]!)];
+        }),
+      ),
+      null,
+      2,
+    ) + "\n",
+  );
   return stage(
     [
       "hyperfine",

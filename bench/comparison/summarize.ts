@@ -2,8 +2,10 @@
 // writes every round's metrics to bench/results/comparison-rounds.json, and prints the tables docs/benchmarks.md
 // shows. `bun run check:docs` then compares the docs with summary.json.
 // Usage: bun bench/comparison/summarize.ts <run-dir> <release> <YYYY-MM-DD>   (release: the Swarmail version measured)
+// It refuses a run in which a server's build changed, or whose Swarmail was not built from the release's tag.
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -11,6 +13,7 @@ import {
   type BenchmarkSummary,
   type ServerMetrics,
 } from "../check-benchmarked.ts";
+import { sourceHash } from "../../scripts/build.ts";
 import { product } from "./products.ts";
 
 const [run, release, measuredDate] = process.argv.slice(2);
@@ -36,17 +39,20 @@ const SERVERS = {
 } as const;
 const OPS = ["send", "fetch", "list", "search"] as const;
 
+type Build = { identity: string; binary_sha256: string | null };
 type Round = {
   round: string;
   metrics: Record<string, number>;
   bun: string;
+  build: Build;
   workload: BenchmarkSummary["comparison"]["workload"];
 };
 const rounds: Record<string, Round[]> = {};
 for (const dir of readdirSync(run)
   .filter((d) => /^\d-/.test(d))
   .sort()) {
-  const { product: name, metrics, bun, corpus, signatures, latency } = read(`${dir}/result.json`);
+  const result = read(`${dir}/result.json`);
+  const { product: name, metrics, bun, corpus, signatures, latency } = result;
   if (latency.calls !== 300) {
     throw new Error(
       `${dir} is a probe or a changed workload: ${latency.calls} calls, expected 300`,
@@ -57,7 +63,7 @@ for (const dir of readdirSync(run)
     seedMessages: corpus.seed_messages,
     finalMessages: signatures.stored_messages,
   };
-  (rounds[name] ??= []).push({ round: dir, metrics, bun, workload });
+  (rounds[name] ??= []).push({ round: dir, metrics, bun, build: result, workload });
 }
 const roundsOf = (name: string) => {
   const found = rounds[name];
@@ -66,6 +72,41 @@ const roundsOf = (name: string) => {
   }
   return found;
 };
+
+// Every round and the startup stage must have run the same build of a server.
+const startupBuilds: Record<string, Build> = read("startup/builds.json");
+for (const name of Object.keys(SERVERS)) {
+  const builds = [...roundsOf(name).map((r) => r.build), startupBuilds[name]].map(
+    (b) => `${b?.identity} (sha256 ${b?.binary_sha256})`,
+  );
+  if (new Set(builds).size !== 1) {
+    throw new Error(
+      `${name}: rounds 1 to 3 and startup ran different builds: ${builds.join(", ")}`,
+    );
+  }
+}
+
+const git = (...args: string[]) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+const commit = git("rev-parse", `v${release}^{commit}`);
+// `swarmail version` prints a hash of the source, lockfile, build flags and Bun version it was compiled from, so a
+// match proves both the commit and the compiler that the docs name.
+const { bun: runtime, build: measured } = roundsOf("swarmail")[0]!;
+const source = mkdtempSync(join(tmpdir(), "swarmail-release-"));
+try {
+  const archive = join(source, "release.tar");
+  git("archive", "-o", archive, commit, "src", "scripts", "package.json", "bun.lock");
+  execFileSync("tar", ["-xf", archive, "-C", source]);
+  const expected = sourceHash(source, runtime);
+  if (measured.identity !== expected) {
+    throw new Error(
+      `The run measured Swarmail build ${measured.identity}, but v${release} compiled with Bun ${runtime} is ${expected}`,
+    );
+  }
+} finally {
+  rmSync(source, { recursive: true, force: true });
+}
+
 const values = (name: string, key: string) =>
   roundsOf(name).flatMap(({ metrics }) => (key in metrics ? [metrics[key]!] : []));
 const mid = (name: string, key: string) => median(values(name, key));
@@ -132,16 +173,12 @@ const spread = Object.keys(SERVERS)
 
 const summaryPath = join(root, "bench/results/summary.json");
 const summary = JSON.parse(readFileSync(summaryPath, "utf8")) as BenchmarkSummary;
-const commit = execFileSync("git", ["rev-parse", `v${release}^{commit}`], {
-  cwd: root,
-  encoding: "utf8",
-}).trim();
 summary.comparison = {
   measuredDate: measuredDate!,
   release,
   commit,
   commitShort: commit.slice(0, 7),
-  runtime: `Bun ${roundsOf("swarmail")[0]!.bun}`,
+  runtime: `Bun ${runtime}`,
   workload: roundsOf("swarmail")[0]!.workload,
   rpsRoundVariationPct: spread.pct,
   hyperfineWrapperMs: startupOf("wrapper only"),
