@@ -129,11 +129,10 @@ async function arm(name: string, output: string) {
   const loads: Record<string, unknown> = {};
   try {
     const pid = s.server.pid;
-    // A probe skips this wait, so it also checks that every server answers calls as soon as its startup check passes.
-    if (!PROBE) {
-      await settle(p, s.base);
-      await Bun.sleep(10_000);
-    }
+    // Probes wait too: mcp_agent_mail_rust rebuilds its search index about 8 seconds after launch, and a rebuild during
+    // the search load changes the size of its responses.
+    await settle(p, s.base);
+    await Bun.sleep(PROBE ? 0 : 10_000);
     metrics.idle_rss_mib = treeKb(pid, "VmRSS") / 1024;
     metrics.idle_threads = treeThreads(pid);
     metrics.idle_processes = tree(pid).length;
