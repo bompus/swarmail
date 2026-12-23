@@ -70,6 +70,11 @@ enable_launchd() {
     launchctl print "$domain/$label" >/dev/null 2>&1 || break
     sleep 0.25
   done
+  # Another server on the port, such as a `swarmail serve` left running, would answer the health check below.
+  if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
+    echo "Port $PORT is already in use. Stop the program using it (lsof -nP -iTCP:$PORT -sTCP:LISTEN), then rerun this script." >&2
+    exit 1
+  fi
   { launchctl enable "$domain/$label" && launchctl bootstrap "$domain" "$plist"; } || {
     echo "launchd refused $plist. Run this from a terminal on the Mac's own desktop: an SSH login alone has no $domain." >&2
     exit 1

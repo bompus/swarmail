@@ -37,6 +37,15 @@ const healthy = () =>
     .catch(() => false);
 const serverPid = () => Number(/^\s*pid = (\d+)$/m.exec(run(["launchctl", "print", service]))?.[1]);
 
+const other = Bun.listen({ hostname: "127.0.0.1", port: 18765, socket: { data() {} } });
+const blocked = Bun.spawnSync(["scripts/enable.sh"], { cwd: root });
+other.stop(true);
+check(
+  "enable.sh stops when another program has the port",
+  blocked.exitCode === 1 && blocked.stderr.toString().includes("Port 18765 is already in use"),
+  `${blocked.exitCode} ${blocked.stderr}`,
+);
+
 try {
   run(["scripts/enable.sh"]);
 } catch (error) {
@@ -52,7 +61,8 @@ try {
 }
 check("enable.sh starts the server under launchd", (await healthy()) && serverPid() > 0);
 
-run(["plutil", "-insert", "EnvironmentVariables.SWARMAIL_RETIRE_DAYS", "-string", "9", plist]);
+// The command docs/settings.md gives, on a file that has no such setting yet.
+run(["plutil", "-replace", "EnvironmentVariables.SWARMAIL_RETIRE_DAYS", "-string", "9", plist]);
 const before = serverPid();
 run(["scripts/enable.sh"]);
 check("a second run replaces the server", (await healthy()) && serverPid() !== before);
