@@ -99,7 +99,7 @@ export function registerTask(bin: string, task = TASK): void {
 
 if (import.meta.main) {
   if (process.platform !== "win32") {
-    throw new Error("Windows only; on Linux run scripts/enable.sh.");
+    throw new Error("Windows only; on Linux or macOS run scripts/enable.sh.");
   }
   const saved = savedEnv("SWARMAIL_PORT");
   if ((process.env.SWARMAIL_PORT ?? "") !== saved) {

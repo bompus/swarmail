@@ -22,11 +22,24 @@ server cleans up on its own.
 | `SWARMAIL_UPDATE_TARGETS`   | unset                                  | Absolute approved-target manifest; [quiet session checks and loaded-revision confirmations](updates.md)                                                                                                                            |
 | `SWARMAIL_UPDATE_HOLD`      | unset                                  | `1` holds update hints and confirmations for a frozen session context                                                                                                                                                              |
 
-`scripts/enable.sh`, `scripts/enable-windows.ts`, the service unit and
+`scripts/enable.sh`, `scripts/enable-windows.ts`, the service definitions and
 `configure-mcp.ts` use port 18765. Change `SWARMAIL_PORT` and the two URL
 variables only when you run `swarmail serve` yourself, and set them for every
 host that runs the hooks. On Windows the scheduled task reads them from your
 user environment (`setx SWARMAIL_PORT 18865`) at the next logon.
+
+On macOS the server reads its settings from the launchd agent. Add one to the
+installed file and rerun `scripts/enable.sh`, which keeps it and restarts the
+server:
+
+```bash
+plutil -replace EnvironmentVariables.SWARMAIL_RETIRE_DAYS -string 14 \
+  ~/Library/LaunchAgents/io.github.bompus.swarmail.plist
+scripts/enable.sh
+```
+
+To stop the server for good, run
+`launchctl bootout gui/$(id -u)/io.github.bompus.swarmail` and delete that file.
 
 To serve sessions on other machines, see [Using it from another machine](remote-machines.md).
 

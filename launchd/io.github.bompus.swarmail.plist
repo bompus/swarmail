@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.bompus.swarmail</string>
+	<!-- scripts/enable.sh puts the binary's path first here, sets StandardErrorPath, and keeps the settings below. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>serve</string>
+	</array>
+	<!-- Settings are environment variables; see docs/settings.md. -->
+	<key>EnvironmentVariables</key>
+	<dict/>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<!-- 077 in decimal. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>StandardErrorPath</key>
+	<string>Library/Logs/swarmail.log</string>
+</dict>
+</plist>
