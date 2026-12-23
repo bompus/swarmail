@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // The swarmail command, and the entry for its single binary: scripts/build.ts builds ~/.local/bin/swarmail.
-// It runs on Linux and Windows. Another entry can import main() and pass it
+// It runs on Linux, macOS and Windows. Another entry can import main() and pass it
 // commands of its own.
 // Modules load on demand, so a waiting hook does not load the server's. No top-level await: `--bytecode` builds CommonJS.
 import { AGENT_GUIDANCE, SENDING_GUIDANCE } from "./guidance.ts";

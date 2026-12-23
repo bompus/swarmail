@@ -31,6 +31,8 @@ reply from an agent that read the old and the new text.
 1. Run `bun run check` and `bun run test`. CI runs them too.
    `bun run check` needs Bun 1.4.4 or later for `bun fmt` and `bun check`. It also runs `shellcheck` and `shfmt` on the shell scripts, so
    install both first (CI uses shellcheck 0.11.0 and shfmt 3.15.0).
+   On macOS, run `sudo ifconfig lo0 alias 127.0.0.2` once after each restart: the
+   remote-listener tests need that second loopback address.
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
    notice.
 3. If you changed the README or `docs/usage.md`, rerun `evals/docs-check`

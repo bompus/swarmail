@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { darwinArguments, darwinComm, parseArguments } from "../src/proc-darwin.ts";
 import { hostAlive, isPrintMode, processIdentity } from "../src/proc.ts";
 import { shortPath, windowsComm } from "../src/proc-win32.ts";
+import { processReader } from "../src/wake-hook.ts";
 
 const windows = process.platform === "win32";
 
@@ -45,6 +47,43 @@ test.if(windows)("shortens a path with a space to a name a hook shell takes as o
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test.if(process.platform === "darwin")(
+  "reads a macOS process's name, arguments and start, and a gone process as not alive",
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "swarmail-proc-"));
+    try {
+      // Claude Code's own shape: the command is a link to a file named after its version.
+      const command = join(dir, "claude");
+      symlinkSync(process.execPath, command);
+      const code = "setInterval(() => {}, 1000)";
+      const child = spawn(command, ["-e", code, "", "--print"]);
+      await once(child, "spawn");
+      const id = processIdentity(child.pid!);
+      expect(id?.name).toBe("claude");
+      expect(darwinArguments(child.pid!)).toEqual([command, "-e", code, "", "--print"]);
+      expect(isPrintMode(id)).toBe(true);
+      expect(processReader()(child.pid!)?.ppid).toBe(process.pid);
+      expect(hostAlive(id)).toBe(true);
+      expect(hostAlive({ ...id!, start: "1.1" })).toBe(false);
+      child.kill();
+      await once(child, "exit");
+      expect(hostAlive(id)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test("macOS arguments start after the executable path and its padding, and keep empty ones", () => {
+  const data = (count: number, text: string) =>
+    new Uint8Array([count, 0, 0, 0, ...Buffer.from(text)]);
+  const text = "/opt/claude/2.1.9\0\0\0\0claude\0-p\0\0say ok\0HOME=/Users/jo\0";
+  expect(parseArguments(data(4, text))).toEqual(["claude", "-p", "", "say ok"]);
+  expect(parseArguments(data(0, "/bin/x\0\0"))).toEqual([]);
+  expect(darwinComm("2.1.9", ["/Users/jo/.local/bin/claude", "-p"])).toBe("claude");
+  expect(darwinComm("codex", null)).toBe("codex");
 });
 
 test("a host recorded without a start time never reads as alive", () => {

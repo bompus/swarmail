@@ -77,10 +77,12 @@ const refuse = (): never => {
  */
 export async function verifyT3Backend(config: Backend, check: BackendCheck = {}): Promise<string> {
   checkBackendOperation(check);
+  if (process.platform !== "linux") {
+    throw new BridgeError(
+      "T3 backend identity is checked through Linux /proc and ss, so this bridge runs on Linux only",
+    );
+  }
   try {
-    if (process.platform !== "linux") {
-      refuse();
-    }
     // Waiting is for a listener that is not up yet. A configuration that cannot match any listener, a missing
     // database or a pinned executable that does not exist, is refused at once, whatever the owners look like.
     const database = t3StatePath(config.baseDir);

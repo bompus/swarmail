@@ -68,3 +68,31 @@ jobs:
       # took 2.3 times as long overall and tests that normally take
       # milliseconds took 7 to 25 seconds, so the limit leaves room for that.
       - run: bun test --timeout 60000
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - name: Install shellcheck and shfmt
+        run: |
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.gz" https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.aarch64.tar.gz
+          echo "339b930feb1ea764467013cc1f72d09cd6b869ebf1013296ba9055ab2ffbd26f  $RUNNER_TEMP/shellcheck.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/shellcheck.tar.gz" -C "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/shellcheck-v0.11.0/shellcheck" "$bin/"
+          curl -fsSL -o "$bin/shfmt" https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_darwin_arm64
+          echo "f47c095e05b61181986ae2043ff5025b6b7232ac194a75f519ab3f8e364653a9  $bin/shfmt" | shasum -a 256 -c -
+          chmod +x "$bin/shfmt"
+          echo "$bin" >> "$GITHUB_PATH"
+      - run: bun run check
+      # The remote-listener tests use a second loopback address, which macOS does not configure by itself.
+      - run: sudo ifconfig lo0 alias 127.0.0.2
+      - run: bun test --timeout 60000

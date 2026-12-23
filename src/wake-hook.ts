@@ -23,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostAlive, processIdentity, type HostProcess } from "./proc.ts";
+import { darwinArguments, readDarwinProcess } from "./proc-darwin.ts";
 import { readWindowsProcess } from "./proc-win32.ts";
 import { openRegistry, registryDir } from "./registry.ts";
 import { parseTag } from "./tag.ts";
@@ -33,8 +34,8 @@ interface Proc {
 }
 
 /**
- * Parent and argv of a process: /proc on Linux; kernel32 for the parent on Windows, with the command line asked of
- * PowerShell only when read. Other platforms have no process reader.
+ * Parent and argv of a process: /proc on Linux; libSystem on macOS; kernel32 for the parent on Windows, with the
+ * command line asked of PowerShell only when read. Other platforms have no process reader.
  */
 export function processReader(platform = process.platform): (pid: number) => Proc | null {
   if (platform === "win32") {
@@ -58,6 +59,12 @@ export function processReader(platform = process.platform): (pid: number) => Pro
           return (out ?? "").trim().split(/\s+/);
         },
       };
+    };
+  }
+  if (platform === "darwin") {
+    return (pid) => {
+      const entry = readDarwinProcess(pid);
+      return entry && { ppid: entry.ppid, args: darwinArguments(pid) ?? [] };
     };
   }
   if (platform === "linux") {

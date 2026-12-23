@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { testScratch } from "./fixtures/test-scratch.ts";
 
@@ -80,7 +80,7 @@ const provider = (
   ...extra,
 });
 function fixture() {
-  const dir = mkdtempSync(join(scratch, "case-"));
+  const dir = realpathSync(mkdtempSync(join(scratch, "case-"))); // macOS links its temp directory.
   dirs.push(dir);
   const project = join(dir, "project"),
     otherProject = join(dir, "other");

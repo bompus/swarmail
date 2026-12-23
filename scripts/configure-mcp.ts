@@ -125,8 +125,8 @@ export function configureSwarmailMcp(
 }
 
 if (import.meta.main) {
-  if (!["linux", "win32"].includes(process.platform) || process.getuid?.() === 0) {
-    throw new Error("Run as your normal user, on Linux or Windows.");
+  if (!["linux", "darwin", "win32"].includes(process.platform) || process.getuid?.() === 0) {
+    throw new Error("Run as your normal user, on Linux, macOS or Windows.");
   }
   const { dryRun, home, windowsHome, positional, clients } = parseConfigureArgs(
     process.argv.slice(2),

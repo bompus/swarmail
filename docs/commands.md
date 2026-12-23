@@ -13,7 +13,7 @@
 | `swarmail register`                                                    | The register hook; `--tag` prints the tag for a manual registration; `--host <host>` selects the host explicitly                    |
 | `swarmail hook wake <host>`                                            | The Claude Code and Cursor wake hook                                                                                                |
 | `swarmail hook context <cursor\|devin\|agy> [stop]`                    | Check mail at a native context point without cancelling the task                                                                    |
-| `swarmail hook rearm`                                                  | The Claude Code re-arm on Windows, which has no POSIX shell to run the Linux one                                                    |
+| `swarmail hook rearm`                                                  | The Claude Code re-arm on Windows, which has no POSIX shell to run the usual one                                                    |
 | `swarmail guard`                                                       | The git guard                                                                                                                       |
 | `swarmail version`                                                     | The source hash the binary was built from                                                                                           |
 | `swarmail updates --session`                                           | Approved update targets and loaded-revision confirmations                                                                           |

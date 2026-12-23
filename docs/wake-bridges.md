@@ -236,7 +236,7 @@ and end-event ordering before it can be enabled.
 Codex thread, and for every Cursor thread under T3 Orchestrator V2, so they wake on mail without per-thread setup.
 Claude threads are left out: the Swarmail mod, or without it their stop hook, already wakes them in T3, and a bridge
 would wait on the same session ID as that hook; the server ends the older wait with a 409. It runs on Linux only,
-because credential rotation needs Unix file permissions. Run it under a service manager; it has no forced shutdown
+because it checks T3's listener through `/proc` and `ss`. Run it under a service manager; it has no forced shutdown
 deadline, and on SIGTERM or SIGINT its bridges stop polling at once while outstanding T3 calls finish.
 
 This command is experimental and opt-in: it does nothing without a configuration file. It drives T3 Code through

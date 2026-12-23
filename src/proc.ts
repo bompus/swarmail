@@ -1,6 +1,7 @@
-// Process identity from /proc, or kernel32 on Windows (proc-win32.ts): a PID plus its start time, so a reused PID
-// never matches an old process.
+// Process identity from /proc, kernel32 on Windows (proc-win32.ts) or libSystem on macOS (proc-darwin.ts): a PID plus
+// its start time, so a reused PID never matches an old process.
 import { readFileSync } from "node:fs";
+import { darwinArguments, readDarwinProcess } from "./proc-darwin.ts";
 import { readWindowsProcess } from "./proc-win32.ts";
 
 /** The agent host process: its command name, PID and start time. */
@@ -22,6 +23,9 @@ const HOST_COMM = /^(claude|codex|opencode|devin|cursor-agent|grok|agy|antigravi
 function readProcStat(pid: number): ProcStat | null {
   if (process.platform === "win32") {
     return readWindowsProcess(pid);
+  }
+  if (process.platform === "darwin") {
+    return readDarwinProcess(pid);
   }
   try {
     const raw = readFileSync(`/proc/${pid}/stat`, "utf8");
@@ -57,10 +61,13 @@ export function hostProcess(pid = process.ppid, read = readProcStat): HostProces
   return null;
 }
 
-/** `/proc/<pid>/cmdline`: the process's arguments. Null where there is no /proc or the process is gone. */
+/** `/proc/<pid>/cmdline`: the process's arguments. Null on Windows, or when the process is gone. */
 function readProcArguments(pid: number): string[] | null {
   if (process.platform === "win32") {
     return null;
+  }
+  if (process.platform === "darwin") {
+    return darwinArguments(pid);
   }
   try {
     return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").slice(0, -1);
