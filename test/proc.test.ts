@@ -58,9 +58,13 @@ test.if(process.platform === "darwin")(
       const command = join(dir, "claude");
       symlinkSync(process.execPath, command);
       const code = "setInterval(() => {}, 1000)";
+      const before = Math.floor(Date.now() / 1000);
       const child = spawn(command, ["-e", code, "", "--print"]);
       await once(child, "spawn");
       const id = processIdentity(child.pid!);
+      const startSeconds = Number(id?.start?.split(".")[0]);
+      expect(startSeconds).toBeGreaterThanOrEqual(before);
+      expect(startSeconds).toBeLessThanOrEqual(Date.now() / 1000);
       expect(id?.name).toBe("claude");
       expect(darwinArguments(child.pid!)).toEqual([command, "-e", code, "", "--print"]);
       expect(isPrintMode(id)).toBe(true);
