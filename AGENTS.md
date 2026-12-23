@@ -29,8 +29,9 @@ fast-forward push is fine. GitHub's merge buttons and any command that merges
 through GitHub (`gh pr merge`, the merge API) are off limits, because they write
 the account's profile name into the public history.
 
-Commits you write on `main` carry `bompus <bompus@users.noreply.github.com>`
-as author and committer, set per commit with
+Commits you write for `main`, on any branch, carry
+`bompus <bompus@users.noreply.github.com>` as author and committer, because the
+push keeps them as they are. Set it per commit with
 `git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`.
 To land an outside contributor's pull request, rebase it onto `main` with that
 committer identity and push the result to its branch. If you cannot push
