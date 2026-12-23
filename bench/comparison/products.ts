@@ -400,6 +400,14 @@ const inbox: Product = {
   count: (dir) => countRows(join(dir, "inbox.sqlite3"), "objects"),
 };
 
+/** The whole environment a server starts with: an empty HOME and none of the caller's variables, so no server reads or
+ * changes the settings or state (XDG_STATE_HOME, SWARMAIL_*, git config) of the account running the benchmark. */
+const cleanEnv = (dir: string) => ({
+  PATH: process.env.PATH,
+  HOME: join(dir, "home"),
+  GIT_CONFIG_GLOBAL: "/dev/null",
+});
+
 // agentbus returns tool results as text, which the SDK may also wrap as {"result": text}.
 const busText = (value: any): string => (typeof value === "string" ? value : value?.result);
 const busJson = (value: any) => {
@@ -504,7 +512,7 @@ const relay: Product = {
         "--state",
         join(dir, "state"),
       ],
-      { encoding: "utf8" },
+      { encoding: "utf8", env: cleanEnv(dir) },
     );
     if (init.status !== 0) {
       throw new Error(`Project Relay init exited ${init.status}: ${init.stderr.slice(0, 500)}`);
@@ -641,8 +649,7 @@ export async function start(p: Product, dir: string, port: number, prepare = tru
   const began = performance.now();
   const server = Bun.spawn(argv, {
     cwd: dir,
-    // An empty HOME and no global git config, so no server uses the settings of the account running the benchmark.
-    env: { ...process.env, HOME: join(dir, "home"), GIT_CONFIG_GLOBAL: "/dev/null", ...env },
+    env: { ...cleanEnv(dir), ...env },
     stdout: Bun.file(join(dir, "server.log")),
     stderr: Bun.file(join(dir, "server.err")),
   });
