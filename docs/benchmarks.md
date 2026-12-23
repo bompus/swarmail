@@ -1,46 +1,47 @@
 # Benchmarks
 
 Swarmail compared with five other local agent-mail servers on one machine and
-one small workload, measured on 2026-10-04 UTC. hyperfine times startup,
+one small workload, measured on 2026-12-22. hyperfine times startup,
 [Tinybench](https://github.com/tinylibs/tinybench) times single-client calls and
 [oha](https://github.com/hatoo/oha) sends load from eight clients. The driver
-measures memory and CPU from `/proc` and checks every server's answers.
+measures memory and CPU from `/proc` and checks every server's answers. It is
+published in [`bench/comparison`](../bench/comparison/README.md).
 
-The results cover this workload only. They say nothing about durability after
-a crash, large archives or production load.
-Swarmail was measured at
-[`67e187a`](https://github.com/bompus/swarmail/tree/67e187a6b4beb7319c6ab30466448742297e2a01).
-These results come from a commit six commits before the 0.2.0 tag and have not been remeasured for 0.2.0 or any later release.
+The results cover this workload only. They say nothing about durability after a
+crash, large archives or production load. Swarmail was measured at
+[`98545a7`](https://github.com/bompus/swarmail/tree/98545a75b6bd86d087d40071ab75270f1367e049).
+These results were measured on 0.11.1 and have not been remeasured for any
+later release.
 
 ## Summary
 
 Each cell is the median of three rounds; startup is hyperfine's mean of 20
-runs. The multiplier shows how much worse than Swarmail each server did. It
-is computed from those medians, and from the hyperfine means for startup.
-Swarmail is the first column, and the other servers follow in alphabetical order.
+runs. The multiplier shows how much worse than Swarmail each server did. It is
+computed from those medians, and from the hyperfine means for startup. Swarmail
+is the first column, and the other servers follow in alphabetical order.
 
-|                                | **Swarmail** | agentbus           | agent-inbox*     | mcp_agent_mail    | mcp_agent_mail_rust | Project Relay      |
-| ------------------------------ | ------------ | ------------------ | ---------------- | ----------------- | ------------------- | ------------------ |
-| Startup to healthy (hyperfine) | 37.7 ms      | 408 ms (11×)       | 263 ms (7.0×)    | 858 ms (23×)      | 1,530 ms (41×)      | 123 ms (3.3×)      |
-| Ready, timed in-process        | 25.7 ms      | 392 ms (15×)       | 275 ms (11×)     | 893 ms (35×)      | 1,518 ms (59×)      | 119 ms (4.6×)      |
-| Idle memory (RSS)              | 32.2 MiB     | 80.8 MiB (2.5×)    | 63.6 MiB (2.0×)  | 154 MiB (4.8×)    | 190 MiB (5.9×)      | 121 MiB (3.8×)     |
-| Idle CPU                       | 40 ms/min    | 80 ms/min (2.0×)   | 90 ms/min (2.2×) | 80 ms/min (2.0×)  | 90 ms/min (2.2×)    | 0 ms/min           |
-| Load 250 seed messages         | 168 ms       | 618 ms (3.7×)      | 905 ms (5.4×)    | 17,726 ms (106×)  | 9,507 ms (57×)      | 797 ms (4.8×)      |
-| Send, p50                      | 0.457 ms     | 2.32 ms (5.1×)     | 2.26 ms (5.0×)   | 70.4 ms (154×)    | 38.6 ms (84×)       | 2.52 ms (5.5×)     |
-| Fetch inbox, p50               | 0.498 ms     | 1.08 ms (2.2×)     | 3.24 ms (6.5×)   | 22.5 ms (45×)     | 12.4 ms (25×)       | 1.44 ms (2.9×)     |
-| List agents, p50               | 0.545 ms     | 1.03 ms (1.9×)     | 1.30 ms (2.4×)   | 5.84 ms (11×)     | 10.6 ms (19×)       | 1.35 ms (2.5×)     |
-| Search, p50                    | 0.647 ms     | no search tool     | 2.89 ms (4.5×)   | 11.9 ms (18×)     | 56.3 ms (87×)       | no search tool     |
-| Send, 8 clients                | 5,469 req/s  | 876 req/s (6.2×)   | 633 req/s (8.6×) | 9.72 req/s (563×) | 50.1 req/s (109×)   | 482 req/s (11×)    |
-| Fetch inbox, 8 clients         | 6,261 req/s  | 1,571 req/s (4.0×) | 207 req/s (30×)  | 26.7 req/s (235×) | 416 req/s (15×)     | 1,060 req/s (5.9×) |
-| List agents, 8 clients         | 7,589 req/s  | 1,683 req/s (4.5×) | 975 req/s (7.8×) | 30.3 req/s (251×) | 536 req/s (14×)     | 994 req/s (7.6×)   |
-| Search, 8 clients              | 4,263 req/s  | no search tool     | 227 req/s (19×)  | 43.8 req/s (97×)  | 89.5 req/s (48×)    | no search tool     |
-| CPU for the timed calls        | 1.00 s       | 2.62 s (2.6×)†     | 14.3 s (14×)     | 263 s (263×)      | 183 s (183×)        | 4.61 s (4.6×)†     |
-| Peak memory (RSS)              | 66.5 MiB     | 96.2 MiB (1.4×)    | 118 MiB (1.8×)   | 258 MiB (3.9×)    | 688 MiB (10×)       | 296 MiB (4.5×)     |
+|                                | **Swarmail** | agentbus           | agent-inbox*       | mcp_agent_mail     | mcp_agent_mail_rust | Project Relay     |
+| ------------------------------ | ------------ | ------------------ | ------------------ | ------------------ | ------------------- | ----------------- |
+| Startup to healthy (hyperfine) | 40.2 ms      | 333 ms (8.3×)      | 216 ms (5.4×)      | 760 ms (19×)       | 202 ms (5.0×)       | 111 ms (2.8×)     |
+| Ready, timed in-process        | 11.6 ms      | 298 ms (26×)       | 215 ms (19×)       | 750 ms (64×)       | 173 ms (15×)        | 77.8 ms (6.7×)    |
+| Idle memory (RSS)              | 30.2 MiB     | 89.1 MiB (3.0×)    | 66.0 MiB (2.2×)    | 165 MiB (5.5×)     | 267 MiB (8.8×)      | 103 MiB (3.4×)    |
+| Idle CPU                       | 10 ms/min    | 50 ms/min (5.0×)   | 60 ms/min (6.0×)   | 40 ms/min (4.0×)   | 120 ms/min (12×)    | 30 ms/min (3.0×)  |
+| Load 250 seed messages         | 32.3 ms      | 274 ms (8.5×)      | 337 ms (10×)       | 11,299 ms (350×)   | 3,221 ms (100×)     | 380 ms (12×)      |
+| Send, p50                      | 0.052 ms     | 1.04 ms (20×)      | 0.774 ms (15×)     | 52.4 ms (1002×)    | 13.0 ms (248×)      | 1.11 ms (21×)     |
+| Fetch inbox, p50               | 0.080 ms     | 0.817 ms (10×)     | 2.13 ms (26×)      | 15.4 ms (192×)     | 1.93 ms (24×)       | 1.19 ms (15×)     |
+| List agents, p50               | 0.094 ms     | 0.763 ms (8.1×)    | 0.590 ms (6.3×)    | 2.42 ms (26×)      | 1.60 ms (17×)       | 1.17 ms (13×)     |
+| Search, p50                    | 0.183 ms     | no search tool     | 2.41 ms (13×)      | 6.95 ms (38×)      | 24.2 ms (132×)      | no search tool    |
+| Send, 8 clients                | 14,084 req/s | 1,444 req/s (9.8×) | 1,959 req/s (7.2×) | 13.0 req/s (1088×) | 275 req/s (51×)     | 1,212 req/s (12×) |
+| Fetch inbox, 8 clients         | 18,313 req/s | 1,617 req/s (11×)  | 299 req/s (61×)    | 62.7 req/s (292×)  | 2,791 req/s (6.6×)  | 1,398 req/s (13×) |
+| List agents, 8 clients         | 16,066 req/s | 1,725 req/s (9.3×) | 2,503 req/s (6.4×) | 300 req/s (54×)    | 4,376 req/s (3.7×)  | 1,293 req/s (12×) |
+| Search, 8 clients              | 6,683 req/s  | no search tool     | 338 req/s (20×)    | 134 req/s (50×)    | 71.2 req/s (94×)    | no search tool    |
+| CPU for the timed calls        | 0.420 s      | 2.35 s (5.6×)†     | 8.85 s (21×)       | 133 s (317×)       | 48.3 s (115×)       | 3.35 s (8.0×)†    |
+| Peak memory (RSS)              | 66.7 MiB     | 102 MiB (1.5×)     | 121 MiB (1.8×)     | 276 MiB (4.1×)     | 829 MiB (12×)       | 269 MiB (4.0×)    |
 
-\* agent-inbox is only partly comparable. It returns 50-message inbox pages
-instead of 20, lists a global roster that includes its own `admin` and `host`
-agents, and searches by substring, so its fetch, list and search do different
-work.
+\* agent-inbox is only partly comparable. Its inbox pages hold up to 50
+messages instead of 20 (it returned 31 in the latency calls), it lists a global
+roster that includes its own `admin` and `host` agents, and searches by
+substring, so its fetch, list and search do different work.
 
 † The four servers with search make 5,240 timed calls. agentbus and Project
 Relay have no search tool and make 3,930, so their CPU multiplier compares
@@ -48,30 +49,38 @@ fewer calls with Swarmail's 5,240.
 
 - mcp_agent_mail commits each send to a Git archive before it returns.
   mcp_agent_mail_rust does its archive and index work in the background, after
-  the call returns. These numbers don't compare durability.
-- Each server's own health check decides when it is ready.
-  mcp_agent_mail_rust and mcp_agent_mail check readiness; the other four only
-  check liveness.
+  the call returns. agentbus, agent-inbox and Project Relay sync every commit to
+  disk. Swarmail's default, like mcp_agent_mail's, does not, so its last messages
+  can be lost in a power failure. `SWARMAIL_SYNCHRONOUS=full` changes that and
+  makes a send take about [three times as long](settings.md). These numbers don't
+  compare durability.
+- Startup ends at each server's liveness check, which is when it starts
+  answering tool calls. mcp_agent_mail_rust passes its separate readiness check
+  about 9 s after launch, once a delayed index backfill has run. The driver
+  waits for that before it measures anything else, and does not count it as
+  startup.
 - Idle CPU is counted in 10 ms clock ticks, so its multipliers are coarse.
-  Project Relay used no ticks in any idle minute.
-- Requests per second varied by up to 29% between rounds of the same server
-  (Swarmail send 4,305 to 5,890), so small differences mean little.
-- One mcp_agent_mail round took 2,869 ms to become ready, the first start in
-  a freshly built environment. The other two took 893 and 848 ms; the median
-  uses 893.
+  Swarmail used 0 to 10 ms in its three idle minutes, and Project Relay 30 ms
+  in each.
+- mcp_agent_mail_rust searched in 7.22 ms in one round and 24.2 ms in the other
+  two. The table shows the median, 24.2 ms. The cause was not investigated.
+- Requests per second varied by up to 46% between rounds of the same server
+  (mcp_agent_mail_rust search 42.9 to 75.5), so small differences mean little.
 
 ## Features
 
 What each local agent-mail server offers, read on 2026-10-04 from its source
-at the commit each server name links to. The benchmark on this page covers all
-of them except Agent Wire and Durebak. Both tables list Swarmail first, then the
+at the commit each server name links to, which is older than the version
+benchmarked on this page for some of them. agent-inbox was read at `a86647c`;
+its repository is no longer public. The benchmark covers all of them except
+Agent Wire and Durebak. Both tables list Swarmail first, then the
 other servers in alphabetical order.
 
 | Server                                                                                                                        | Runtime                       | Agents connect over                                                  | Server process                  | Storage                                   | Roster                             | Platforms                                            | Licence                            |
 | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------- | ------------------------------- | ----------------------------------------- | ---------------------------------- | ---------------------------------------------------- | ---------------------------------- |
 | **Swarmail** ([`eb6c730`](https://github.com/bompus/swarmail/tree/eb6c730))                                                   | One compiled Bun binary       | MCP over HTTP, or stdio through `swarmail-mcp`                       | Required (systemd user service) | SQLite, FTS5 index                        | Per repository; worktrees share it | Linux with systemd, including WSL 2; Windows preview | MIT                                |
 | [agentbus](https://github.com/oznotes/AgentCommBus/tree/225a57c91180421bf2d698328a57f488f18bd820)                             | Python 3.11+                  | MCP over HTTP, a stdio shim, or REST                                 | Required                        | SQLite                                    | One per server                     | Not stated; no OS-specific code                      | MIT                                |
-| [agent-inbox](https://github.com/salimfadhley/agent-inbox/tree/a86647c2d61265e9a12fbc9ea0826a27712492cb)                      | Python 3.14+                  | A stdio MCP client per agent that calls the hub's HTTP API           | Required (hub)                  | SQLite                                    | One per hub                        | Any; declared OS independent                         | GPL-3.0-or-later                   |
+| agent-inbox                                                                                                                   | Python 3.14+                  | A stdio MCP client per agent that calls the hub's HTTP API           | Required (hub)                  | SQLite                                    | One per hub                        | Any; declared OS independent                         | GPL-3.0-or-later                   |
 | [Agent Wire](https://github.com/kevinmanase/agent-wire/tree/ce9f1f282d9cb07fecd5ebe6767ac7f6ba446330)                         | Python 3.11+                  | A stdio MCP server per agent, talking to a broker over a Unix socket | Required (broker)               | SQLite                                    | One per OS user                    | Linux; macOS not verified                            | AGPL-3.0-only                      |
 | [Durebak](https://github.com/ggujunhi247/durebak/tree/d0f1f520160d551b3ec218056f50355f26abbe24)                               | Node 24+                      | A stdio MCP bridge to a loopback HTTP server                         | Required                        | SQLite                                    | Per workspace                      | Linux, macOS                                         | Apache-2.0                         |
 | [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail/tree/3fad5ec672869f81d2ca0a4c525dde004ac96f45)           | Python 3.12+, 32 dependencies | MCP over HTTP or stdio                                               | Optional; its hooks expect one  | SQLite, FTS5 index, Git archive           | Per project path                   | Linux, macOS                                         | MIT with an OpenAI/Anthropic rider |
@@ -95,19 +104,25 @@ channel.amkentech.com. Only its client is published, as
 
 ## Servers
 
-Swarmail is first, and the other servers follow in alphabetical order.
+Each server is the newest stable release on the day of the run. agentbus
+publishes no releases, so it is the tip of its main branch. Swarmail is first,
+and the other servers follow in alphabetical order.
 
-| Server                                                                                                                        | Version                                                                                                                | Storage                              |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **Swarmail**                                                                                                                  | [`67e187a`](https://github.com/bompus/swarmail/tree/67e187a6b4beb7319c6ab30466448742297e2a01), compiled with Bun 1.4.2 | SQLite with FTS5 search              |
-| [agentbus](https://github.com/oznotes/AgentCommBus/tree/225a57c91180421bf2d698328a57f488f18bd820)                             | `225a57c` (package 0.1.0), Python 3.14.4, MCP over HTTP                                                                | SQLite                               |
-| [agent-inbox](https://github.com/salimfadhley/agent-inbox)                                                                    | 1.7.1, direct HTTP interface                                                                                           | SQLite                               |
-| [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail/tree/3fad5ec672869f81d2ca0a4c525dde004ac96f45)           | `3fad5ec`, locked dependencies, Python 3.14.4                                                                          | SQLite with FTS5, plus a Git archive |
-| [mcp_agent_mail_rust](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/tree/21a25c2bcfd20c9b31bcb109c294d17411eb5ba1) | upstream main `21a25c2b` (`am 0.3.36`), release profile and release feature flags                                      | FrankenSQLite and Tantivy            |
-| [Project Relay](https://github.com/MuhammadFarhantahirvoltic/project-relay/tree/36d9a0765e4469f667c2e09fafe745166493fa86)     | `36d9a07` (0.3.1), Node 26.10.0, MCP over HTTP                                                                         | SQLite                               |
+| Server                                                                                                                        | Version                                                                                                                        | Storage                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| **Swarmail**                                                                                                                  | 0.11.1, [`98545a7`](https://github.com/bompus/swarmail/tree/98545a75b6bd86d087d40071ab75270f1367e049), compiled with Bun 1.5.0 | SQLite with FTS5 search                  |
+| [agentbus](https://github.com/oznotes/AgentCommBus/tree/225a57c91180421bf2d698328a57f488f18bd820)                             | `225a57c` (package 0.1.0), Python 3.14.4, MCP over HTTP                                                                        | SQLite                                   |
+| [agent-inbox](https://pypi.org/project/agent-inbox/1.8.2/)                                                                    | 1.8.2 from PyPI, Python 3.14.4, direct HTTP interface                                                                          | SQLite                                   |
+| [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail/tree/0c5ee1f9832d765cdd3bb38357490d58e8310297)           | 0.3.5 (`0c5ee1f`), locked dependencies, Python 3.14.4                                                                          | SQLite with FTS5, plus a Git archive     |
+| [mcp_agent_mail_rust](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/tree/6eca1c4dfeb9b1eedb2ff3ebb06faef23018342c) | 0.3.41 (`6eca1c4`), the published Linux binary                                                                                 | FrankenSQLite, Tantivy and a Git archive |
+| [Project Relay](https://github.com/MuhammadFarhantahirvoltic/project-relay/tree/36d9a0765e4469f667c2e09fafe745166493fa86)     | 0.3.1 (`36d9a07`), Node 26.15.1, MCP over HTTP                                                                                 | SQLite                                   |
 
 The Swarmail binary also carried commands for waking sessions, which the
 benchmark does not run.
+
+Swarmail ran with `SWARMAIL_RETIRE_DAYS=0`, which turns off a cleanup that has
+nothing to remove here, and mcp_agent_mail_rust with `--no-auth`. mcp_agent_mail
+and Project Relay check a token on each call.
 
 agentbus and Project Relay needed small adaptations to do the same work as the
 others:
@@ -141,134 +156,51 @@ shutdown.
 
 ## Startup: hyperfine
 
-hyperfine 1.19.0, `-N --warmup 3 --runs 20`. Each run starts a server on empty
-storage, waits for its health check, kills it and waits until its port is
-free. The `wrapper only` row loads the same wrapper and exits without a
-server, so it is the wrapper's own cost; every other row includes it. The
-`Summary` lines compare against that row, not against Swarmail.
+hyperfine 2.0.0, `-N --warmup 3 --runs 20`. Each run starts a server on empty
+storage (Project Relay's already holds its project and agents), waits for its
+health check, kills it and waits until its port is free. The `wrapper only` row
+loads the same wrapper and exits without a server. Every other row also
+includes that cost, the client's first request and stopping the server, which
+"Ready, timed in-process" in the summary leaves out. Times are in milliseconds.
 
-```
-Benchmark 1: wrapper only
-  Time (mean ± σ):       7.2 ms ±   0.6 ms    [User: 4.6 ms, System: 3.4 ms]
-  Range (min … max):     6.6 ms …   8.5 ms    20 runs
-
-Benchmark 2: Swarmail
-  Time (mean ± σ):      37.7 ms ±   0.7 ms    [User: 13.3 ms, System: 16.2 ms]
-  Range (min … max):    37.1 ms …  39.3 ms    20 runs
-
-Benchmark 3: mcp_agent_mail_rust
-  Time (mean ± σ):      1.530 s ±  0.015 s    [User: 0.276 s, System: 0.251 s]
-  Range (min … max):    1.510 s …  1.563 s    20 runs
-
-Benchmark 4: mcp_agent_mail
-  Time (mean ± σ):     857.7 ms ±  38.7 ms    [User: 728.6 ms, System: 127.2 ms]
-  Range (min … max):   803.5 ms … 925.7 ms    20 runs
-
-Benchmark 5: agent-inbox
-  Time (mean ± σ):     263.0 ms ±  11.4 ms    [User: 245.8 ms, System: 52.4 ms]
-  Range (min … max):   252.0 ms … 297.9 ms    20 runs
-
-Benchmark 6: agentbus
-  Time (mean ± σ):     408.2 ms ±  15.6 ms    [User: 348.1 ms, System: 48.8 ms]
-  Range (min … max):   385.1 ms … 443.3 ms    20 runs
-
-Benchmark 7: Project Relay
-  Time (mean ± σ):     122.9 ms ±   5.3 ms    [User: 125.6 ms, System: 32.9 ms]
-  Range (min … max):   113.8 ms … 132.7 ms    20 runs
-
-Summary
-  wrapper only ran
-    5.27 ± 0.43 times faster than Swarmail
-   17.17 ± 1.56 times faster than Project Relay
-   36.75 ± 3.35 times faster than agent-inbox
-   57.03 ± 5.06 times faster than agentbus
-  119.84 ± 11.03 times faster than mcp_agent_mail
-  213.82 ± 17.27 times faster than mcp_agent_mail_rust
-```
+| Server              | Mean  | Standard deviation | Range          |
+| ------------------- | ----- | ------------------ | -------------- |
+| wrapper only        | 4.6   | 0.2                | 4.3 to 5.1     |
+| **Swarmail**        | 40.2  | 0.6                | 39.1 to 41.8   |
+| mcp_agent_mail_rust | 201.7 | 4.2                | 195.5 to 209.9 |
+| mcp_agent_mail      | 760.2 | 12.6               | 747.0 to 801.1 |
+| agent-inbox         | 216.4 | 3.7                | 209.0 to 223.4 |
+| agentbus            | 333.4 | 5.2                | 323.2 to 342.3 |
+| Project Relay       | 111.1 | 2.7                | 107.3 to 117.3 |
 
 ## Latency: Tinybench
 
-Tinybench 6.2.0 in each server's own measurement process, one sequential
-client: ten warmup calls, then exactly 300 calls of each operation. Latency is
-in nanoseconds. Each table is the round whose send median is the middle of
-that server's three, a rule chosen before the run; the summary uses the median
-across all three rounds.
+Tinybench 6.2.5 in each server's own measurement process, one sequential
+client: ten warmup calls, then exactly 300 calls of each operation. The summary
+uses the median of a server's three rounds. These tables show the lowest and
+highest round, in milliseconds.
 
-Swarmail:
+Half of the calls finished within this time (p50):
 
-```
-┌───┬───────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns) │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼──────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 498996 ± 2.81%   │ 489063 ± 16717   │ 2034 ± 0.86%           │ 2045 ± 69              │ 300     │
-│ 1 │ list      │ 543945 ± 3.10%   │ 524798 ± 20486   │ 1885 ± 1.16%           │ 1905 ± 74              │ 300     │
-│ 2 │ search    │ 682162 ± 4.31%   │ 647065 ± 29128   │ 1526 ± 1.36%           │ 1545 ± 72              │ 300     │
-│ 3 │ send      │ 557180 ± 12.78%  │ 457475 ± 21601   │ 2106 ± 1.96%           │ 2186 ± 105             │ 300     │
-└───┴───────────┴──────────────────┴──────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
+| Server              | Send           | Fetch inbox    | List agents    | Search         |
+| ------------------- | -------------- | -------------- | -------------- | -------------- |
+| **Swarmail**        | 0.051 to 0.052 | 0.067 to 0.081 | 0.085 to 0.098 | 0.182 to 0.258 |
+| agentbus            | 1.02 to 1.06   | 0.767 to 0.841 | 0.751 to 0.766 | no search tool |
+| agent-inbox         | 0.711 to 1.02  | 2.05 to 2.47   | 0.520 to 0.751 | 1.80 to 2.46   |
+| mcp_agent_mail      | 51.2 to 54.3   | 15.3 to 16.1   | 2.27 to 2.43   | 6.85 to 7.23   |
+| mcp_agent_mail_rust | 11.9 to 20.5   | 1.90 to 2.03   | 1.50 to 1.66   | 7.22 to 24.2   |
+| Project Relay       | 1.04 to 1.11   | 1.18 to 1.23   | 1.16 to 1.28   | no search tool |
 
-mcp_agent_mail_rust:
+99 of 100 calls finished within this time (p99):
 
-```
-┌───┬───────────┬──────────────────┬────────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns)   │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼────────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 12322473 ± 0.90% │ 12351619 ± 362423  │ 82 ± 0.89%             │ 81 ± 2                 │ 300     │
-│ 1 │ list      │ 10504843 ± 0.96% │ 10544073 ± 365664  │ 96 ± 0.94%             │ 95 ± 3                 │ 300     │
-│ 2 │ search    │ 57333216 ± 0.73% │ 57431197 ± 870117  │ 18 ± 0.63%             │ 17 ± 0                 │ 300     │
-│ 3 │ send      │ 38470411 ± 0.96% │ 38562295 ± 1651417 │ 26 ± 1.01%             │ 26 ± 1                 │ 300     │
-└───┴───────────┴──────────────────┴────────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
-
-mcp_agent_mail:
-
-```
-┌───┬───────────┬──────────────────┬────────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns)   │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼────────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 23254663 ± 2.36% │ 22639412 ± 519156  │ 44 ± 1.32%             │ 44 ± 1                 │ 300     │
-│ 1 │ list      │ 5819404 ± 0.81%  │ 5843695 ± 194133   │ 173 ± 0.82%            │ 171 ± 6                │ 300     │
-│ 2 │ search    │ 11969524 ± 0.99% │ 11961941 ± 362799  │ 84 ± 0.95%             │ 84 ± 2                 │ 300     │
-│ 3 │ send      │ 71468451 ± 1.15% │ 70449180 ± 1713367 │ 14 ± 0.82%             │ 14 ± 0                 │ 300     │
-└───┴───────────┴──────────────────┴────────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
-
-agent-inbox:
-
-```
-┌───┬───────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns) │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼──────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 3268702 ± 0.65%  │ 3240166 ± 90777  │ 307 ± 0.60%            │ 309 ± 9                │ 300     │
-│ 1 │ list      │ 1311950 ± 1.30%  │ 1299266 ± 67939  │ 769 ± 0.93%            │ 770 ± 40               │ 300     │
-│ 2 │ search    │ 2920461 ± 0.65%  │ 2892747 ± 86644  │ 343 ± 0.60%            │ 346 ± 11               │ 300     │
-│ 3 │ send      │ 2306506 ± 1.76%  │ 2264625 ± 87775  │ 438 ± 0.94%            │ 442 ± 18               │ 300     │
-└───┴───────────┴──────────────────┴──────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
-
-agentbus:
-
-```
-┌───┬───────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns) │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼──────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 1110378 ± 1.91%  │ 1083120 ± 75757  │ 916 ± 1.23%            │ 923 ± 65               │ 300     │
-│ 1 │ list      │ 1251344 ± 29.36% │ 1041369 ± 61323  │ 946 ± 1.29%            │ 960 ± 55               │ 300     │
-│ 2 │ send      │ 2289056 ± 9.68%  │ 2316761 ± 148400 │ 480 ± 2.73%            │ 432 ± 27               │ 300     │
-└───┴───────────┴──────────────────┴──────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
-
-Project Relay:
-
-```
-┌───┬───────────┬──────────────────┬──────────────────┬────────────────────────┬────────────────────────┬─────────┐
-│   │ Task name │ Latency avg (ns) │ Latency med (ns) │ Throughput avg (ops/s) │ Throughput med (ops/s) │ Samples │
-├───┼───────────┼──────────────────┼──────────────────┼────────────────────────┼────────────────────────┼─────────┤
-│ 0 │ fetch     │ 1529263 ± 3.44%  │ 1443291 ± 79862  │ 682 ± 1.67%            │ 693 ± 37               │ 300     │
-│ 1 │ list      │ 1461175 ± 4.11%  │ 1348669 ± 62658  │ 719 ± 1.71%            │ 741 ± 35               │ 300     │
-│ 2 │ send      │ 2611477 ± 1.86%  │ 2517165 ± 98574  │ 390 ± 1.30%            │ 397 ± 15               │ 300     │
-└───┴───────────┴──────────────────┴──────────────────┴────────────────────────┴────────────────────────┴─────────┘
-```
+| Server              | Send          | Fetch inbox    | List agents    | Search         |
+| ------------------- | ------------- | -------------- | -------------- | -------------- |
+| **Swarmail**        | 0.967 to 1.00 | 0.158 to 0.399 | 0.309 to 0.431 | 0.527 to 0.713 |
+| agentbus            | 1.94 to 2.09  | 1.18 to 1.26   | 1.12 to 1.13   | no search tool |
+| agent-inbox         | 1.35 to 2.01  | 3.84 to 4.09   | 1.21 to 2.08   | 3.54 to 3.78   |
+| mcp_agent_mail      | 73.5 to 75.0  | 32.3 to 33.0   | 3.88 to 4.29   | 8.41 to 9.31   |
+| mcp_agent_mail_rust | 17.0 to 26.0  | 3.08 to 3.12   | 2.67 to 2.83   | 10.2 to 27.7   |
+| Project Relay       | 2.17 to 2.31  | 1.98 to 2.19   | 1.85 to 2.21   | no search tool |
 
 ## Load: oha
 
@@ -277,32 +209,28 @@ once, each with one connection (125 requests each) and, on servers that issue
 MCP sessions, its own session.
 mcp_agent_mail serves one request at a time per MCP session and leaves the
 rest waiting, so the clients cannot share one session. Requests per second is
-1,000 divided by the slowest process's `total`. Each oha report's own
-`requestsPerSec` is one client's rate, not the server's.
+1,000 divided by the elapsed time of the slowest process.
 
-The driver rejects a run unless every response is a 200, has no error and has
-the same byte count as one verified response.
+That overstates fast servers, because the eight processes do not start at the
+same instant. Counted from the first launch to the last exit, which also
+includes starting the processes, Swarmail's medians are 11,500 sends, 14,100
+fetches, 12,100 lists and 6,110 searches per second. The other servers' fall by
+9% or less, and no server changes place.
 
-One of the eight reports from a Swarmail send run (its `summary` block, times
-in seconds):
+The driver rejects a run unless every response is a 200, has no error and, for
+the three reads, has the same byte count as one verified response. It counts
+the stored messages after the sends.
 
-```json
-{
-  "successRate": 1.0,
-  "total": 0.166301761,
-  "slowest": 0.007077641,
-  "fastest": 0.000375627,
-  "average": 0.0013092635279999996,
-  "requestsPerSec": 751.6456786046903,
-  "totalData": 46314,
-  "sizePerRequest": 370,
-  "sizePerSec": 278493.743671181
-}
-```
+Lowest and highest round, in requests per second:
 
-The slowest of that run's eight processes took 0.18284 s, so the run counts as
-1,000 / 0.18284 = 5,469 requests per second. Its three rounds gave 5,469, 5,890
-and 4,305, so the summary shows 5,469.
+| Server              | Send             | Fetch inbox      | List agents      | Search         |
+| ------------------- | ---------------- | ---------------- | ---------------- | -------------- |
+| **Swarmail**        | 13,126 to 14,155 | 18,002 to 19,219 | 15,118 to 16,398 | 6,556 to 7,622 |
+| agentbus            | 1,394 to 1,467   | 1,575 to 1,671   | 1,713 to 1,760   | no search tool |
+| agent-inbox         | 1,836 to 1,964   | 297 to 301       | 2,443 to 2,517   | 332 to 340     |
+| mcp_agent_mail      | 12.9 to 13.1     | 62.7 to 62.7     | 296 to 301       | 133 to 134     |
+| mcp_agent_mail_rust | 274 to 279       | 2,690 to 2,876   | 4,332 to 4,424   | 42.9 to 75.5   |
+| Project Relay       | 928 to 1,240     | 1,370 to 1,410   | 1,151 to 1,306   | no search tool |
 
 Reads are loaded before sends, so every server's fetch, list and search see the
 same store.
@@ -312,7 +240,8 @@ same store.
 The driver reads RSS and CPU ticks for the server's whole process tree from
 `/proc`.
 
-- **Idle memory.** RSS ten seconds after the server reports healthy.
+- **Idle memory.** RSS ten seconds after the server reports healthy, or ready
+  for the two servers with a separate readiness check.
 - **Idle CPU.** CPU time over the following minute with no requests.
 - **CPU for the timed calls.** The server's CPU time across the latency stage
   (1,240 calls including warmups) and the load stage (4,000 requests); 930 and
@@ -321,10 +250,27 @@ The driver reads RSS and CPU ticks for the server's whole process tree from
 
 ## Setup
 
-WSL 2 with 16 vCPUs (AMD Ryzen 9 9950X3D) and Bun 1.4.2. The run used a 6 GiB
-memory cap at nice 10 and alternated the six servers across three rounds.
-Swap was cleared first and stayed unused, at least 38.9 GiB of memory stayed
-available, and no other heavy job ran during it, so no round was rerun.
+Linux on an Intel Core Ultra 7 270K Plus (24 CPUs) and Bun 1.5.0. One
+server ran at a time, under a 6 GiB memory cap that also covered the driver. The
+server and the driver were pinned to the eight fast cores, and the oha processes
+to the other sixteen. The six servers alternated across three rounds, with the
+order reversed in the second.
 
-The driver and the per-run logs are not published. This page carries the tool
-output the tables come from.
+Other work ran on the machine, so every round was checked against limits fixed
+before the run. A round was thrown away and repeated when other processes used
+more than four cores on average, over the whole round or during the calls, or
+when they stalled memory or disk. That happened six times.
+
+Swarmail also ran a second time in every round, to show how far two runs of the
+same server differ. The medians of the two sets differ by 6% or less for
+single-client p50 sends, fetches and lists, and for requests per second. They
+differ more for single-client search (0.183 and 0.254 ms) and for loading the
+seed messages (32 and 62 ms). Every lead Swarmail has on this page is wider
+than that difference, and its slowest round beat every other server's fastest.
+
+[`comparison-rounds.json`](../bench/results/comparison-rounds.json) has every
+round's figures, and [the driver's README](../bench/comparison/README.md) says
+how to repeat the run.
+
+The figures measured on 2026-10-04 came from another computer, so the two sets
+do not show how much any server changed.

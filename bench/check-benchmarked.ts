@@ -45,7 +45,7 @@ export interface BenchmarkSummary {
     measuredDate: string;
     commit: string;
     commitShort: string;
-    beforeTag: string;
+    release: string;
     runtime: string;
     workload: {
       agents: number;
@@ -109,6 +109,9 @@ const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /** Two significant digits below 10, whole numbers above (README performance table and chart text). */
 export const fmtReadmeShort = (v: number): string => {
+  if (v < 0.1) {
+    return v.toFixed(3);
+  }
   if (v < 1) {
     return v.toFixed(2);
   }
@@ -199,7 +202,7 @@ export function loadExpectedFigures(rootDir: string) {
     measuredDate: comparison.measuredDate,
     commit: comparison.commit,
     commitShort: comparison.commitShort,
-    beforeTag: comparison.beforeTag,
+    release: comparison.release,
     runtime: comparison.runtime,
     workload: {
       agents: fmtInt(comparison.workload.agents),
@@ -229,6 +232,9 @@ export function loadExpectedFigures(rootDir: string) {
         Startup: fmtReadmeShort(s.startupHyperfineMs.mean),
       },
     })),
+    idleCpuLowest: chartServers.every(
+      (s) => s.id === "swarmail" || s.idleCpuMsPerMin > swarmail.idleCpuMsPerMin,
+    ),
     idleCpuLoss: chartServers
       .filter((s) => s.idleCpuMsPerMin < swarmail.idleCpuMsPerMin)
       .map((s) => s.benchName)
@@ -413,10 +419,19 @@ export function checkDocNumbers(opts: {
     `(${exp.workload.agents} agents, ${exp.workload.finalMessages} messages by the end).`,
   );
   expectExact(
-    "README.md Performance idle CPU loss",
+    "README.md Performance lead",
     readmeProse,
-    `It lost to ${exp.idleCpuLoss} on idle CPU.`,
+    `Swarmail had the lowest latency, idle memory${exp.idleCpuLowest ? ", idle CPU" : ""} and startup time.`,
   );
+  if (exp.idleCpuLoss) {
+    expectExact(
+      "README.md Performance idle CPU loss",
+      readmeProse,
+      `It lost to ${exp.idleCpuLoss} on idle CPU.`,
+    );
+  } else if (/lost to [^.]* on idle CPU/.test(readmeProse)) {
+    errors.push("README.md Performance idle CPU loss: no charted server used less idle CPU");
+  }
   expectExact(
     "docs/benchmarks.md RPS variation",
     benchProse,
@@ -448,7 +463,7 @@ export function checkDocNumbers(opts: {
   }
 
   // --- docs/benchmarks.md intro, Summary table, workload, setup ---
-  expectExact("docs/benchmarks.md intro date", benchProse, `measured on ${exp.measuredDate} UTC.`);
+  expectExact("docs/benchmarks.md intro date", benchProse, `measured on ${exp.measuredDate}.`);
   expectExact(
     "docs/benchmarks.md intro commit",
     benchProse,
@@ -503,7 +518,7 @@ export function checkDocNumbers(opts: {
       rowLabel: "Idle CPU",
       field: "idleCpu",
       ratio: (s) =>
-        s.idleCpuMsPerMin === 0
+        s.idleCpuMsPerMin === 0 || swarmailRaw.idleCpuMsPerMin === 0
           ? null
           : { num: s.idleCpuMsPerMin, den: swarmailRaw.idleCpuMsPerMin, exact: true },
     },
@@ -657,11 +672,11 @@ export function checkReleaseBenchmarkGate(opts: {
   const benchDoc = collapseWs(
     opts.benchmarksDocText ?? readFileSync(join(rootDir, "docs", "benchmarks.md"), "utf8"),
   );
-  const disclosure = `have not been remeasured for ${exp.beforeTag} or any later release.`;
+  const disclosure = `were measured on ${exp.release} and have not been remeasured for any later release.`;
   if (!readme.includes(disclosure) || !benchDoc.includes(disclosure)) {
     return {
       ok: false,
-      message: `bench/results/benchmarked.json is absent and README.md / docs/benchmarks.md do not disclose that measurements at ${exp.commitShort} ${disclosure}`,
+      message: `bench/results/benchmarked.json is absent and README.md / docs/benchmarks.md do not say that the results at ${exp.commitShort} ${disclosure}`,
     };
   }
   return {
