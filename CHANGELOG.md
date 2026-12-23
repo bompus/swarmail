@@ -2,7 +2,9 @@
 
 Notable changes to Swarmail. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.12.0 - 2026-12-23
+
+Swarmail now runs on macOS, as a preview. On Linux and Windows the server and the `swarmail` command work as in 0.11.1.
 
 ### Added
 
