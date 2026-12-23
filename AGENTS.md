@@ -29,7 +29,7 @@ fast-forward push is fine. GitHub's merge buttons and any command that merges
 through GitHub (`gh pr merge`, the merge API) are off limits, because they write
 the account's profile name into the public history.
 
-Commits you write for `main`, on any branch, carry
+Commits you write on the maintainer's behalf, on any branch, carry
 `bompus <bompus@users.noreply.github.com>` as author and committer, because the
 push keeps them as they are. Set it per commit with
 `git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`.
