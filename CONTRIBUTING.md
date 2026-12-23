@@ -172,10 +172,9 @@ fails until every folder in `packages/` is named in this section.
 - [Glama](https://glama.ai/mcp/servers/bompus/swarmail): details come from the
   GitHub repository and `glama.json`. Auto-Release builds each release
   (step 5). Edit the build spec and details on the admin page.
-- [MCPRush](https://mcprush.com/aaron-queen/swarmail-mcp): an owner-claimed
-  listing of the npm package. It is not known whether it follows new npm
-  releases, so check the version it shows. Edit it while signed in as its
-  owner.
+- [MCPRush](https://mcprush.com/bompus/swarmail-mcp): an owner-claimed
+  listing of the npm package. It follows the latest npm version, so releases
+  need no change. Edit it while signed in as its owner.
 - [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers): one
   line under Communication in that repository's `README.md`, added in
   [#16031](https://github.com/punkpeye/awesome-mcp-servers/pull/16031). It
@@ -233,10 +232,10 @@ fails until every folder in `packages/` is named in this section.
   <https://cursor.com/marketplace/publish> while signed in to Cursor. The
   plugin has no version and points at the local server, so releases need no
   change. Cursor reviews each update to the plugin before publishing it.
-- [Cursor Directory](https://cursor.directory/plugins/swarmail): the plugin in
-  `packages/cursor-plugin/`, submitted at
-  <https://cursor.directory/plugins/new> while signed in with GitHub: "Scan
-  repo" on this repository, then the name, description and MCP component text
-  edited in the form. It shows no version, so releases need no change. Its
-  text lives on the site, not in this repository, and it is not known how to
-  edit it after publishing.
+- [Cursor Directory](https://cursor.directory/plugins/swarmail), which now opens
+  as Grok Build Directory: the plugin in `packages/cursor-plugin/`, listed since
+  December 2026. It was submitted at <https://cursor.directory/plugins/new> while
+  signed in with GitHub: "Scan repo" on this repository, then the name,
+  description and MCP component text edited in the form. It shows no version, so
+  releases need no change. Its text lives on the site, not in this repository,
+  and it is not known how to edit it after publishing.
