@@ -30,7 +30,7 @@ reply from an agent that read the old and the new text.
 
 1. Run `bun run check` and `bun run test`. CI runs them too.
    `bun run check` needs Bun 1.4.4 or later for `bun fmt` and `bun check`. It also runs `shellcheck` and `shfmt` on the shell scripts, so
-   install both first (CI uses shellcheck 0.11.0 and shfmt 3.14.1).
+   install both first (CI uses shellcheck 0.11.0 and shfmt 3.15.0).
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
    notice.
 3. If you changed the README or `docs/usage.md`, rerun `evals/docs-check`
@@ -59,8 +59,8 @@ limits of the measurements for the tested mail contracts.
 
 ## How changes land
 
-The maintainer squash-merges pull requests into `main`; the squashed commit
-keeps you as its author. Contributions are licensed under the MIT licence in
+The maintainer lands pull requests by rebasing them onto `main` and
+fast-forwarding, so your commits keep you as their author. Contributions are licensed under the MIT licence in
 `LICENSE`. When you adapt someone else's work, credit it in
 `THIRD_PARTY_NOTICES.md` and beside the adapted text.
 
@@ -108,7 +108,7 @@ an older result with the version it was measured on.
    `packages/mcp-relay/package.json`, `gemini-extension.json` and both version
    fields in `server.json` to the same `X.Y.Z`. Rename the `Unreleased`
    heading in `CHANGELOG.md` to `X.Y.Z - YYYY-MM-DD`. `bun run check` rejects version drift.
-2. After it merges, tag the squash commit `vX.Y.Z` and push the tag. The
+2. After it lands, tag its commit on `main` `vX.Y.Z` and push the tag. The
    [Release workflow](.github/workflows/release.yml) takes it from there. It
    stops unless the tag matches the version in `package.json` and its commit is
    on `main`, and runs `bun run check` and `bun test`. It then

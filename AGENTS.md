@@ -1,7 +1,7 @@
 # Agent notes
 
 Swarmail is a Bun and TypeScript MCP server. The README says what it does and
-`CONTRIBUTING.md` says how changes land; this file lists only what an agent
+`CONTRIBUTING.md` has the checks and release steps; this file lists only what an agent
 working in this repository needs on top of those.
 
 ## Checks
@@ -18,6 +18,23 @@ must be installed. `bun test` starts the stdio relay (`packages/mcp-relay`) with
 exit. CI runs the same checks on Linux and Windows; on Windows it runs
 `bun test --timeout 60000`, because several tests approach Bun's five-second
 default there, so use that command on Windows.
+
+## Landing
+
+The maintainer lands pull requests; contributors' commits keep their author
+(see CONTRIBUTING.md). When you land for the maintainer, open a pull request
+for the record, then fast-forward `main` to the branch head with
+`git push origin <branch>:main` and delete the branch; a script that runs that
+fast-forward push is fine. GitHub's merge buttons and any command that merges
+through GitHub (`gh pr merge`, the merge API) are off limits, because they write
+the account's profile name into the public history.
+
+Commits you write on `main` carry `bompus <bompus@users.noreply.github.com>`
+as author and committer, set per commit with
+`git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`.
+To land an outside contributor's pull request, rebase it onto `main` with that
+committer identity and push the result to its branch. If you cannot push
+there, close the pull request with a comment naming the landing commit.
 
 ## Rules that no lint states
 
