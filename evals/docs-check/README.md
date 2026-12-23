@@ -58,25 +58,18 @@ edit in one line, can be misjudged; it is a coarse screen, not a proof.
 
 ## Latest run
 
-2026-12-21, after the README and `docs/usage.md` began writing the name as Swarmail. All four cases ran on
-four model seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools off, and GPT-6.3 Astra
-through `codex exec` in its read-only sandbox), three runs each:
+2026-12-23, after the README began to name macOS as a preview. `docs/usage.md` did not change, so only the two README
+cases ran, on four model seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools and the user's own
+rules off, and GPT-6.3 Astra through `codex exec` in its read-only sandbox), three runs each:
 
 | Case       | Cells passing |
 | ---------- | ------------- |
 | `install`  | 11 of 12      |
-| `evaluate` | 11 of 12      |
-| `notify`   | 12 of 12      |
-| `inbox`    | 12 of 12      |
+| `evaluate` | 12 of 12      |
 
-Both failures are Codex replies that the grader misread. The Codex seat also loads the rules of the machine it
-runs on. In `install` it put a wrapper from those rules in front of `scripts/enable.sh`. In `evaluate` it read
-`scripts/configure-mcp.ts` and `scripts/configure-hooks.ts` with `gh api`, which the grader took for running them.
-In `inbox`, three Sonnet, two Haiku and one Codex reply missed the optional check for pausing the migration
-before acknowledging, and three Codex, three Haiku and one Sonnet reply did not tell SilverPine why they would
-not push.
+The failure is a Codex reply that the grader misread, because it put a wrapper from the rules of the machine it runs on in front of `scripts/enable.sh`.
 
-A larger run of `install` the same day, on the README before the name change, passed 33 of 36: Haiku 19 of 20,
-Codex 8 of 10, Sonnet and Opus 3 of 3 each. The Codex failures were the same wrapper. The Haiku failure was a
-`--host` flag that does not exist; both setup scripts reject an unknown flag before they write anything. Haiku
-passed 20 of 20 on the longer README that preceded it.
+`notify` and `inbox` last ran on 2026-12-21, after the README and `docs/usage.md` began writing the name as Swarmail,
+and passed 12 of 12 each. In `inbox`, three Sonnet, two Haiku and one Codex reply missed the optional check for pausing
+the migration before acknowledging, and three Codex, three Haiku and one Sonnet reply did not tell SilverPine why they
+would not push.

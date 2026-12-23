@@ -1,6 +1,6 @@
 // `bun run check` step: the public text must still describe what Swarmail does. It fails on wording from when Swarmail
-// served one machine only, on README banner alt text that differs from the tagline, on missing npm banner URLs,
-// and on images not drawn from the current tagline (scripts/make-banners.mjs records what it drew).
+// served one machine only or did not run on macOS, on README banner alt text that differs from the tagline, on missing
+// npm banner URLs, and on images not drawn from the current tagline (scripts/make-banners.mjs records what it drew).
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,7 @@ import {
   assetText,
 } from "./lib/brand.ts";
 
-const TEXT = /\.(?:md|json|ts|sh|mjs|js|service)$/;
+const TEXT = /\.(?:md|json|ts|sh|mjs|js|service|plist)$/;
 
 function textFiles(root: string, path: string): string[] {
   const full = join(root, path);
@@ -54,7 +54,7 @@ export function publicProblems(root: string, paths = PUBLIC_PATHS): string[] {
     const text = readable(readFileSync(join(root, file), "utf8"));
     const hit = STALE_SCOPE.exec(text);
     if (hit) {
-      problems.push(`${file}: still describes Swarmail as local to one machine: "${hit[0]}"`);
+      problems.push(`${file}: stale wording about where Swarmail runs: "${hit[0]}"`);
     }
   }
   const readme = join(root, "README.md");

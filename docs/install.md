@@ -2,12 +2,12 @@
 
 The [README](../README.md#install) has the short version of these steps.
 
-Requires [Bun](https://bun.sh) 1.4.2 or newer on Linux with systemd or on
-Windows 10 or 11. WSL 2 with systemd enabled counts as Linux, and step 3 can
+Requires [Bun](https://bun.sh) 1.4.2 or newer on Linux with systemd, on macOS
+or on Windows 10 or 11. WSL 2 with systemd enabled counts as Linux, and step 3 can
 register Windows-side hosts against the server running in WSL. Run Swarmail
 either in WSL or natively on Windows, not both: both servers use port 18765,
-which mirrored WSL networking shares with Windows. macOS is not supported
-yet.
+which mirrored WSL networking shares with Windows. macOS and native Windows are
+previews: [macOS](#macos-preview), [Windows](#native-windows-preview).
 
 1. Clone and install the dev tools:
 
@@ -17,11 +17,17 @@ yet.
    bun install
    ```
 
-2. Build `~/.local/bin/swarmail` and start the `swarmail.service` user unit:
+2. Build `~/.local/bin/swarmail` and start its server:
 
    ```bash
    scripts/enable.sh
    ```
+
+   On Linux the server is the `swarmail.service` user unit. On macOS it is the
+   launchd agent `io.github.bompus.swarmail`, which starts at each login and
+   stops at logout. Run the script from a terminal on the Mac's own desktop,
+   because launchd refuses the agent in an SSH session with nobody logged in
+   there. The server's errors go to `~/Library/Logs/swarmail.log`.
 
    On Windows, build `~\.local\bin\swarmail.exe` and start the server in a
    scheduled task named `Swarmail`, which runs it hidden at each logon and
@@ -91,6 +97,24 @@ yet.
 Start a new agent session and edit a file in a repository. The register hook
 gives the session a name such as `BlueLake`. Run `swarmail who` in that
 repository to see it.
+
+## macOS preview
+
+macOS is a preview. No one has yet used Swarmail day to day on a Mac. On each
+change, CI runs the test suite on an Apple silicon runner, then
+installs the launchd agent and the hooks there. In that install a stand-in
+process, not a real agent host, runs the hooks: two sessions register, one
+sends the other a message, and the waiting Stop hook ends with the hint that
+wakes Claude Code. CI also checks that launchd restarts a server that was
+killed.
+
+Not yet verified on a Mac: a real Claude Code, Codex, Cursor or other host
+session, one waking on mail included; the agent starting at a real login; an
+Intel Mac; and sessions on other machines. macOS can ask for permission when
+the server first reads a repository in Documents, Desktop or Downloads; that
+prompt was not tested either. The
+[automatic T3 bridge](wake-bridges.md#automatic-t3-bridge-startup) runs on
+Linux only. If something fails, please open an issue.
 
 ## Native Windows preview
 

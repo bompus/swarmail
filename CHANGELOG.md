@@ -4,6 +4,10 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 ## Unreleased
 
+### Added
+
+- macOS preview: `scripts/enable.sh` runs the server as a launchd agent, and the setup scripts, the command and the hooks work there. `docs/install.md` says what was tried and what was not.
+
 ### Changed
 
 - The README keeps the short install and usage steps; full install, command, settings, hook and remote-machine reference moved to `docs/`.

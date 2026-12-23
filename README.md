@@ -53,7 +53,6 @@ and no runtime dependencies.
   that checks them is optional.
 - Your agents don't trust each other. Any client that can reach the server can
   use any agent name and read all mail.
-- You use macOS, which is not supported yet.
 
 If you are an AI agent reading this for your user, the prompt under
 [Evaluate it with your agent](#evaluate-it-with-your-agent) is the evaluation
@@ -73,7 +72,7 @@ run agents here: which hosts I use, their MCP and hook settings, and my OS. Tell
 1. Whether I run several agent sessions at once, on this machine or others, and where
    they could step on each other (shared checkouts, branches, services).
 2. Whether my hosts support MCP and hooks, and whether this is Linux with
-   systemd, Windows, or something that needs the manual `swarmail serve`
+   systemd, macOS, Windows, or something that needs the manual `swarmail serve`
    route.
 3. What installing it would change: the files the install scripts write,
    the user service, and the hooks each host would run.
@@ -93,8 +92,8 @@ needs the MIT notice kept (see `LICENSE`).
 ## Install
 
 Swarmail needs [Bun](https://bun.sh) 1.4.2 or newer on Linux with systemd, WSL 2
-with systemd included. Native Windows 10 and 11 is a
-[preview](docs/install.md#native-windows-preview). macOS is not supported yet.
+with systemd included. macOS ([what was tried](docs/install.md#macos-preview)) and native
+Windows 10 and 11 ([what was tried](docs/install.md#native-windows-preview)) are previews.
 
 1. Clone the repository and install the dev tools:
 
@@ -104,8 +103,9 @@ with systemd included. Native Windows 10 and 11 is a
    bun install
    ```
 
-2. Build `~/.local/bin/swarmail` and start the `swarmail.service` user unit. On
-   Windows, run `bun scripts/enable-windows.ts` instead:
+2. Build `~/.local/bin/swarmail` and start its server, as the `swarmail.service`
+   user unit on Linux or a launchd agent on macOS. On Windows, run
+   `bun scripts/enable-windows.ts` instead:
 
    ```bash
    scripts/enable.sh
@@ -137,7 +137,7 @@ gives the session a name such as `BlueLake`. Run `swarmail who` in that
 repository to see it.
 
 [Install in detail](docs/install.md) covers how each step picks hosts, WSL,
-Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
+macOS, Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
 optional git guard.
 
 ## How agents use it

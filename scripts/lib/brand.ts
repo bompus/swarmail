@@ -19,8 +19,8 @@ export const IMAGES = [
 ];
 
 /**
- * Wording from when Swarmail served one machine only, matched across line breaks. `bun run check` rejects it in
- * PUBLIC_PATHS, and `bun run check:published` in the repository's GitHub description. "On one machine by default" and
+ * Wording from when Swarmail served one machine only or did not run on macOS, matched across line breaks.
+ * `bun run check` rejects it in PUBLIC_PATHS, and `bun run check:published` in the repository's GitHub description. "On one machine by default" and
  * "on one machine or across machines" are true and pass. A change to where Swarmail runs, who can reach it or what it
  * stores adds the phrases it makes stale here.
  */
@@ -35,6 +35,7 @@ export const STALE_SCOPE = new RegExp(
     String.raw`\bon (?:one|a single) (?:machine|computer)\b(?!,? by default| or)`,
     String.raw`\bon your machine\b`,
     String.raw`\b(?:never|nothing) leaves your (?:machine|computer)\b`,
+    String.raw`\bmacOS(?:,? which)? is(?: not|n't) supported\b`,
   ].join("|"),
   "i",
 );
@@ -62,6 +63,7 @@ export const PUBLIC_PATHS = [
   "scripts/enable-windows.ts",
   "evals/docs-check/tools.json",
   "evals/docs-check/cases",
+  "launchd",
   "systemd",
   "packages",
   ".agents",
