@@ -92,7 +92,8 @@ an older result with the version it was measured on.
   (included in `bun run check` and CI) verifies the headline and table figures in
   `README.md`, `docs/settings.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
   and `bun run check:benchmarked` (run by the Release workflow) also verifies
-  the release benchmark provenance.
+  the release benchmark provenance. To measure again, follow
+  `bench/comparison/README.md`; its `summarize.ts` writes `summary.json`.
 - Graphics in `docs/assets/` (banner, GitHub social preview, benchmark
   charts, demo recording) and their alt text. `docs/assets/README.md` says how
   the social preview reaches GitHub.

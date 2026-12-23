@@ -130,7 +130,6 @@ test("stale headline figures in README.md fail the drift check", () => {
         `Measured on ${bumpDate(exp.measuredDate)}`,
       ),
     ],
-    ["idle CPU loss", readme.replace("It lost to Project Relay", "It lost to agentbus")],
     [
       "Chart alt text send value",
       readme.replace(`Send p50: ${exp.chartAlt.send[0]}`, `Send p50: ${exp.chartAlt.send[0]}9`),
@@ -141,6 +140,35 @@ test("stale headline figures in README.md fail the drift check", () => {
     expect(mutated, `mutation "${label}" did not change README.md`).not.toBe(readme);
     const errors = checkDocNumbers({ rootDir, readmeText: mutated });
     expect(errors.length, `expected "${label}" mutation to fail`).toBeGreaterThan(0);
+  }
+});
+
+test("the README idle CPU claim follows summary.json for a lead, a tie and a loss", () => {
+  const dir = makeFixtureRepo();
+  const summaryPath = join(dir, "bench", "results", "summary.json");
+  const summary = JSON.parse(readFileSync(summaryPath, "utf8"));
+  const readme = readFileSync(join(dir, "README.md"), "utf8");
+  const lead = /Swarmail had the lowest\s+latency, [^.]*\.(?: It lost to [^.]*\.)?/;
+  const claims = {
+    lead: "Swarmail had the lowest latency, idle memory, idle CPU and startup time.",
+    tie: "Swarmail had the lowest latency, idle memory and startup time.",
+    loss: "Swarmail had the lowest latency, idle memory and startup time. It lost to Project Relay on idle CPU.",
+  };
+  for (const [outcome, relayIdle] of [
+    ["lead", 30],
+    ["tie", 10],
+    ["loss", 0],
+  ] as const) {
+    summary.comparison.servers.swarmail.idleCpuMsPerMin = 10;
+    summary.comparison.servers["project-relay"].idleCpuMsPerMin = relayIdle;
+    writeFileSync(summaryPath, JSON.stringify(summary));
+    for (const [claim, text] of Object.entries(claims)) {
+      const wrong = checkDocNumbers({
+        rootDir: dir,
+        readmeText: readme.replace(lead, text),
+      }).filter((e) => /Performance (lead|idle CPU loss)/.test(e));
+      expect(wrong.length > 0, `${claim} claim with a ${outcome}`).toBe(claim !== outcome);
+    }
   }
 });
 
@@ -171,8 +199,8 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
     [
       "intro measured date",
       benchDoc.replace(
-        `measured on ${exp.measuredDate} UTC.`,
-        `measured on ${bumpDate(exp.measuredDate)} UTC.`,
+        `measured on ${exp.measuredDate}.`,
+        `measured on ${bumpDate(exp.measuredDate)}.`,
       ),
     ],
     ["intro commit", benchDoc.replace(`[\`${exp.commitShort}\`]`, `[\`${altCommit}\`]`)],
@@ -292,7 +320,7 @@ test("CLI default release gate enforces disclosure or recorded version/srcTree a
     JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as { version: string }
   ).version;
   const bumpedVersion = bumpVersion(pkgVersion);
-  const disclosure = `have not been remeasured for ${exp.beforeTag} or any later release.`;
+  const disclosure = `were measured on ${exp.release} and have not been remeasured for any later release.`;
   const ensureDisclosure = (text: string) =>
     text.replace(/\s+/g, " ").includes(disclosure)
       ? text

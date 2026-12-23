@@ -10,6 +10,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - The README opens with who Swarmail suits and shows one benchmark chart and one table; the feature comparison and full results are in `docs/benchmarks.md`.
 - Comparison tables list Swarmail first and the other servers in a stated order, under one name each.
 - The banners, social preview and documentation write the name as Swarmail. The `swarmail` command, package names and URLs are unchanged.
+- The benchmarks were measured again on 2026-12-22 with Swarmail 0.11.1 and the newest stable release of each other server, on a different computer. The driver is in `bench/comparison/`.
 - The README banner, social preview and benchmark chart use larger text that is easier to read on a phone, with clearer banner labels.
 
 ## 0.11.1 - 2026-12-13
