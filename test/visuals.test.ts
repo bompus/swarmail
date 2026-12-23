@@ -177,6 +177,8 @@ test("committed SVG banners match scripts/make-banners.mjs output and READMEs re
   expect(readme).toMatch(
     /srcset="https:\/\/raw\.githubusercontent\.com\/bompus\/swarmail\/HEAD\/docs\/benchmark-dark\.svg(?:\?v=\d+)?"/,
   );
+  // GitHub drops a <picture> inside a link, so the chart would stay light in dark mode.
+  expect(readme).not.toMatch(/<a\b[^>]*>\s*<picture\b/);
   expect(readme).toMatch(/src="docs\/benchmark-light\.svg(?:\?v=\d+)?"/);
   expect(readme).not.toMatch(/docs\/assets\/(?:banner|benchmark)-(?:dark|light)\.png/);
 
