@@ -69,9 +69,10 @@ installed one holds the port, so stop the service first if you run it that way.
    export SWARMAIL_TOKEN_FILE="$HOME/.config/swarmail-token"
    ```
 
-4. Install the hooks:
+4. Go back to the clone from step 2 and install the hooks:
 
    ```bash
+   cd swarmail
    bun scripts/configure-hooks.ts
    ```
 
@@ -106,12 +107,12 @@ curl http://<hub address>:18765/healthz
 An answer that starts with `{"status":"alive"` means the hub is reachable. Then start an agent session in a repository
 and run `swarmail who` there. It shows the session under a name like `app (git:github.com/you/app)`.
 
-| What you see                                       | What to do                                                                         |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `curl` gets no answer                              | Check the address, the private network and that the hub's server was restarted     |
-| `curl` works, `swarmail who` says `Command failed` | The token is missing or wrong. Check `SWARMAIL_TOKEN_FILE` and copy the file again |
-| `not inside a git clone with an origin remote`     | Add an `origin` remote to that clone. The hub names repositories by it             |
-| `Project 'git:...' not found`                      | No session has registered yet. Start one in that repository                        |
+| What you see                                       | What to do                                                                                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `curl` gets no answer                              | Check the address, the private network and that the hub's server was restarted                                                                                                        |
+| `curl` works, `swarmail who` says `Command failed` | In the same terminal, run `echo $SWARMAIL_URL $SWARMAIL_TOKEN_FILE`. The address must be the one `curl` reached, ending in `/mcp/`. If it is, the token is wrong: copy the file again |
+| `not inside a git clone with an origin remote`     | Add an `origin` remote to that clone. The hub names repositories by it                                                                                                                |
+| `Project 'git:...' not found`                      | No session has registered yet. Start one in that repository                                                                                                                           |
 
 ## How repositories are matched
 
