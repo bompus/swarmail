@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="#install">Install</a>&nbsp;·
+  <a href="docs/first-message.md">Send a first message</a>&nbsp;·
   <a href="#evaluate-it-with-your-agent">Check whether it fits your setup</a>&nbsp;·
   <a href="docs/usage.md">Send, read and reserve</a>&nbsp;·
   <a href="docs/hooks.md#waking-sessions">Wake a session on mail</a>&nbsp;·
@@ -134,7 +135,8 @@ authentication on its default loopback address, so never expose that port.
 
 Start a new agent session and edit a file in a repository. The register hook
 gives the session a name such as `BlueLake`. Run `swarmail who` in that
-repository to see it.
+repository to see it, then [send a first message](docs/first-message.md). If
+something fails, see [Troubleshooting](docs/troubleshooting.md).
 
 [Install in detail](docs/install.md) covers how each step picks hosts, WSL,
 macOS, Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
@@ -220,6 +222,11 @@ Swarmail does not do by default. These numbers don't compare durability.
 [Benchmarks](docs/benchmarks.md) has the server versions, the method, every round, a
 sixth server and a [feature comparison](docs/benchmarks.md#features) of eight
 servers.
+
+## Documentation
+
+[The documentation overview](docs/README.md) lists every page: using Swarmail,
+settings, waking other hosts, and comparisons.
 
 ## Development
 
