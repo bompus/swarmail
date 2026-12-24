@@ -18,7 +18,7 @@ These steps are for Linux. The server must already run on this machine ([install
 1. Create a token file that only you can read:
 
    ```bash
-   umask 077 && head -c 32 /dev/urandom | base64 | tr -d '\n=+/' > ~/.config/swarmail-token
+   (umask 077 && head -c 32 /dev/urandom | base64 | tr -d '\n=+/' > ~/.config/swarmail-token)
    ```
 
 2. Find the hub's private address. With Tailscale:

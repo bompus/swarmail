@@ -8,6 +8,10 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 - The documentation has an overview (`docs/README.md`), a first-message walk-through and a troubleshooting page.
 
+### Changed
+
+- `docs/remote-machines.md` sets up the hub and each other machine in numbered steps, and says how to check that it works.
+
 ## 0.12.0 - 2026-12-23
 
 Swarmail now runs on macOS, as a preview. On Linux and Windows the server and the `swarmail` command work as in 0.11.1.
