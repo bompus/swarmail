@@ -8,7 +8,11 @@ Find the message or the symptom, then do what is under it.
 curl http://127.0.0.1:18765/healthz
 ```
 
-An answer that starts with `{"status":"alive"` means it is. If nothing answers, look at the server and start it again
+An answer that starts with `{"status":"alive"` means it is. This is the default address. If you set `SWARMAIL_PORT`, use
+that port. If `SWARMAIL_URL` names a hub on another machine, ask that address instead, such as
+`curl http://<hub address>:18765/healthz`, and look at the server there.
+
+If nothing answers, look at the server and start it again
 from your clone of the repository:
 
 | System  | See what happened                          | Build and start it again        |
@@ -33,7 +37,7 @@ No agent has registered in this repository yet. Start a new session in it, and s
 
 ### `no Swarmail name for this session`
 
-`inbox` and `send` act as the agent session they run in, and your own terminal is not one. Add `--as` with a name from
+`inbox`, `send` and `ping` act as the agent session they run in, and your own terminal is not one. Add `--as` with a name from
 `swarmail who`:
 
 ```bash
@@ -54,7 +58,7 @@ Run the command inside a repository, or name one: `swarmail who ~/src/app`.
 This is not an error. The message is stored. Swarmail only says that it can't promise that the other session wakes up for
 it.
 
-### `Is port 18765 in use?`
+### `Failed to start server. Is port ... in use?`
 
 A Swarmail server is already running, so you don't need `swarmail serve`. If another program has the port, stop that
 program.
@@ -75,7 +79,8 @@ program.
 - **Cursor stops after five wakes** without a prompt from you. Write something in that session.
 - **The mail may be quiet.** Between T3 Code sessions, ordinary mail that asks for no acknowledgement does not wake the
   receiver ([sending](usage.md#sending)).
-- **Test the wake hook** with `swarmail ping BlueGlen`. An answer means the session is waiting for mail. No answer does
+- **Test the wake hook.** Run `swarmail ping BlueGlen --as SilverWolf`, where the second name is any other agent in that
+  repository. An answer means the session is waiting for mail. No answer does
   not mean the session has ended: it may be in the middle of a turn.
 
 ## Still stuck?
