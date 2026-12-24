@@ -10,41 +10,41 @@
 <rect x="20" y="82" width="352" height="239" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
 <text x="36" y="108" font-size="16.5" font-weight="700" fill="#1f2328" text-anchor="start">Send a message</text>
 <text x="356" y="108" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="end">median · lower is better</text>
-<rect x="26" y="119" width="340" height="35" rx="6" fill="#0d9488" fill-opacity="0.13"/>
+<rect x="26" y="119" width="340" height="35" rx="6" fill="#0f766e" fill-opacity="0.13"/>
 <text x="36" y="136" font-size="13.5" font-weight="700" fill="#0d5c56" text-anchor="start">Swarmail</text>
 <text x="356" y="136" font-size="14" font-weight="700" fill="#0d5c56" text-anchor="end">0.052 ms</text>
-<rect x="36" y="143" width="6" height="7" rx="3.5" fill="#0d9488"/>
+<rect x="36" y="143" width="6" height="7" rx="3.5" fill="#0f766e"/>
 <text x="36" y="173" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">agentbus</text>
 <text x="310" y="173" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">1.0 ms</text>
 <text x="356" y="173" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">20×</text>
-<rect x="36" y="180" width="6" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="180" width="6" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="210" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">Project Relay</text>
 <text x="310" y="210" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">1.1 ms</text>
 <text x="356" y="210" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">21×</text>
-<rect x="36" y="217" width="7" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="217" width="7" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="247" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail_rust</text>
 <text x="308" y="247" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">13 ms</text>
 <text x="356" y="247" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">248×</text>
-<rect x="36" y="254" width="79" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="254" width="79" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="284" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail</text>
 <text x="301" y="284" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">52 ms</text>
 <text x="356" y="284" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">1002×</text>
-<rect x="36" y="291" width="320" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="291" width="320" height="7" rx="3.5" fill="#6e7681"/>
 <rect x="388" y="82" width="352" height="239" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
 <text x="404" y="108" font-size="16.5" font-weight="700" fill="#1f2328" text-anchor="start">Full-text search</text>
 <text x="724" y="108" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="end">median · lower is better</text>
-<rect x="394" y="119" width="340" height="35" rx="6" fill="#0d9488" fill-opacity="0.13"/>
+<rect x="394" y="119" width="340" height="35" rx="6" fill="#0f766e" fill-opacity="0.13"/>
 <text x="404" y="136" font-size="13.5" font-weight="700" fill="#0d5c56" text-anchor="start">Swarmail</text>
 <text x="724" y="136" font-size="14" font-weight="700" fill="#0d5c56" text-anchor="end">0.18 ms</text>
-<rect x="404" y="143" width="6" height="7" rx="3.5" fill="#0d9488"/>
+<rect x="404" y="143" width="6" height="7" rx="3.5" fill="#0f766e"/>
 <text x="404" y="173" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail</text>
 <text x="678" y="173" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">7.0 ms</text>
 <text x="724" y="173" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">38×</text>
-<rect x="404" y="180" width="92" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="180" width="92" height="7" rx="3.5" fill="#6e7681"/>
 <text x="404" y="210" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail_rust</text>
 <text x="676" y="210" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">24 ms</text>
 <text x="724" y="210" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">132×</text>
-<rect x="404" y="217" width="320" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="217" width="320" height="7" rx="3.5" fill="#6e7681"/>
 <text x="404" y="247" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">agentbus</text>
 <text x="724" y="247" font-size="13" font-style="italic" fill="#57606a" text-anchor="end">no search tool</text>
 <text x="404" y="284" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">Project Relay</text>
@@ -52,49 +52,49 @@
 <rect x="20" y="337" width="352" height="239" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
 <text x="36" y="363" font-size="16.5" font-weight="700" fill="#1f2328" text-anchor="start">Startup</text>
 <text x="356" y="363" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="end">to healthy · lower is better</text>
-<rect x="26" y="374" width="340" height="35" rx="6" fill="#0d9488" fill-opacity="0.13"/>
+<rect x="26" y="374" width="340" height="35" rx="6" fill="#0f766e" fill-opacity="0.13"/>
 <text x="36" y="391" font-size="13.5" font-weight="700" fill="#0d5c56" text-anchor="start">Swarmail</text>
 <text x="356" y="391" font-size="14" font-weight="700" fill="#0d5c56" text-anchor="end">40 ms</text>
-<rect x="36" y="398" width="17" height="7" rx="3.5" fill="#0d9488"/>
+<rect x="36" y="398" width="17" height="7" rx="3.5" fill="#0f766e"/>
 <text x="36" y="428" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">Project Relay</text>
 <text x="308" y="428" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">111 ms</text>
 <text x="356" y="428" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">2.8×</text>
-<rect x="36" y="435" width="47" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="435" width="47" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="465" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail_rust</text>
 <text x="308" y="465" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">202 ms</text>
 <text x="356" y="465" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">5.0×</text>
-<rect x="36" y="472" width="85" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="472" width="85" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="502" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">agentbus</text>
 <text x="308" y="502" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">333 ms</text>
 <text x="356" y="502" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">8.3×</text>
-<rect x="36" y="509" width="140" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="509" width="140" height="7" rx="3.5" fill="#6e7681"/>
 <text x="36" y="539" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail</text>
 <text x="310" y="539" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">0.76 s</text>
 <text x="356" y="539" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">19×</text>
-<rect x="36" y="546" width="320" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="36" y="546" width="320" height="7" rx="3.5" fill="#6e7681"/>
 <rect x="388" y="337" width="352" height="239" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
 <text x="404" y="363" font-size="16.5" font-weight="700" fill="#1f2328" text-anchor="start">Idle memory</text>
 <text x="724" y="363" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="end">RSS · lower is better</text>
-<rect x="394" y="374" width="340" height="35" rx="6" fill="#0d9488" fill-opacity="0.13"/>
+<rect x="394" y="374" width="340" height="35" rx="6" fill="#0f766e" fill-opacity="0.13"/>
 <text x="404" y="391" font-size="13.5" font-weight="700" fill="#0d5c56" text-anchor="start">Swarmail</text>
 <text x="724" y="391" font-size="14" font-weight="700" fill="#0d5c56" text-anchor="end">30 MiB</text>
-<rect x="404" y="398" width="36" height="7" rx="3.5" fill="#0d9488"/>
+<rect x="404" y="398" width="36" height="7" rx="3.5" fill="#0f766e"/>
 <text x="404" y="428" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">agentbus</text>
 <text x="676" y="428" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">89 MiB</text>
 <text x="724" y="428" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">3.0×</text>
-<rect x="404" y="435" width="107" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="435" width="107" height="7" rx="3.5" fill="#6e7681"/>
 <text x="404" y="465" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">Project Relay</text>
 <text x="676" y="465" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">103 MiB</text>
 <text x="724" y="465" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">3.4×</text>
-<rect x="404" y="472" width="123" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="472" width="123" height="7" rx="3.5" fill="#6e7681"/>
 <text x="404" y="502" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail</text>
 <text x="676" y="502" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">165 MiB</text>
 <text x="724" y="502" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">5.5×</text>
-<rect x="404" y="509" width="198" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="509" width="198" height="7" rx="3.5" fill="#6e7681"/>
 <text x="404" y="539" font-size="13.5" font-weight="400" fill="#1f2328" text-anchor="start">mcp_agent_mail_rust</text>
 <text x="676" y="539" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">267 MiB</text>
 <text x="724" y="539" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">8.8×</text>
-<rect x="404" y="546" width="320" height="7" rx="3.5" fill="#6e7781"/>
+<rect x="404" y="546" width="320" height="7" rx="3.5" fill="#6e7681"/>
 <text x="20" y="605" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Medians of three rounds, one machine, one small workload. Startup is a mean of 20 runs. Durability is not compared.</text>
 <text x="740" y="623" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="600">docs/benchmarks.md</text>
 </svg>

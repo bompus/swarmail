@@ -199,7 +199,7 @@ These results were measured on 0.11.1 and have not been remeasured for any later
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/benchmark-dark.svg?v=3">
-<img src="docs/benchmark-light.svg?v=3" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.052 ms, agentbus 1.0 ms, Project Relay 1.1 ms, mcp_agent_mail_rust 13 ms, mcp_agent_mail 52 ms. Search p50: Swarmail 0.18 ms, mcp_agent_mail 7.0 ms, mcp_agent_mail_rust 24 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 40 ms, Project Relay 111 ms, mcp_agent_mail_rust 202 ms, agentbus 333 ms, mcp_agent_mail 0.76 s. Idle memory: Swarmail 30 MiB, agentbus 89 MiB, Project Relay 103 MiB, mcp_agent_mail 165 MiB, mcp_agent_mail_rust 267 MiB." width="100%">
+<img src="docs/benchmark-light.svg?v=4" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.052 ms, agentbus 1.0 ms, Project Relay 1.1 ms, mcp_agent_mail_rust 13 ms, mcp_agent_mail 52 ms. Search p50: Swarmail 0.18 ms, mcp_agent_mail 7.0 ms, mcp_agent_mail_rust 24 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 40 ms, Project Relay 111 ms, mcp_agent_mail_rust 202 ms, agentbus 333 ms, mcp_agent_mail 0.76 s. Idle memory: Swarmail 30 MiB, agentbus 89 MiB, Project Relay 103 MiB, mcp_agent_mail 165 MiB, mcp_agent_mail_rust 267 MiB." width="100%">
 </picture>
 
 Rows run from the lowest send latency to the highest. Arrows show which direction is
