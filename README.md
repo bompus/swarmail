@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/assets/banner-dark.svg?v=4">
-    <img src="docs/assets/banner-light.svg?v=4" alt="Swarmail: Mail between coding-agent sessions, on one machine or across machines" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/assets/banner-dark.svg?v=5">
+    <img src="docs/assets/banner-light.svg?v=5" alt="Swarmail: Mail between coding agents, on one or more machines" width="100%">
   </picture>
 </h1>
 

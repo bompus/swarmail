@@ -181,7 +181,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version="$(jq -r .version package.json)"
-          gh release create "$TAG" --verify-tag --latest --title "Swarmail $version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --latest --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Check that GitHub, npm and the MCP registry show the version
         run: bun run check:published

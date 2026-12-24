@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="swarmail-banner-dark-title swarmail-banner-dark-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="swarmail-banner-dark-title">Swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
-  <desc id="swarmail-banner-dark-desc">Swarmail banner: Mail between coding-agent sessions, on one machine or across machines — MCP server and CLI, Searchable inbox, File reservations, Wakes sessions on mail.</desc>
+  <title id="swarmail-banner-dark-title">Swarmail: Mail between coding agents, on one or more machines</title>
+  <desc id="swarmail-banner-dark-desc">Swarmail banner: Mail between coding agents, on one or more machines — MCP server and CLI, Searchable inbox, File reservations, Wakes sessions on mail.</desc>
   <defs>
     <linearGradient id="swarmail-banner-dark-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070b18"/>
@@ -40,12 +40,11 @@
       <circle cx="51" cy="10" r="7" fill="#5eead4"/>
     </g>
   </g>
-  <g transform="translate(228, 108)">
+  <g transform="translate(228, 127)">
       <text x="0" y="0" font-size="84" font-weight="800" letter-spacing="-2.27" fill="url(#swarmail-banner-dark-brand)">Swarmail</text>
-      <text x="2" y="49" font-size="32" font-weight="400" fill="#cbd5e1">Mail between coding-agent sessions,</text>
-      <text x="2" y="88" font-size="32" font-weight="400" fill="#cbd5e1">on one machine or across machines</text>
+      <text x="2" y="51" font-size="34" font-weight="400" fill="#cbd5e1">Mail between coding agents, on one or more machines</text>
   </g>
-  <g transform="translate(64, 228)">
+  <g transform="translate(64, 218)">
     <rect x="0" y="0" width="258" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
     <text x="129" y="29" font-size="20" font-weight="600" fill="#e2e8f0" text-anchor="middle">MCP server and CLI</text>
     <rect x="270" y="0" width="223" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>

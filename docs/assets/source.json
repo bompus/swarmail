@@ -1,6 +1,6 @@
 {
   "name": "Swarmail",
-  "tagline": "Mail between coding-agent sessions, on one machine or across machines",
+  "tagline": "Mail between coding agents, on one or more machines",
   "chips": [
     "MCP server and CLI",
     "Searchable inbox",
@@ -10,9 +10,9 @@
   "facts": "One Bun binary · SQLite · localhost by default · MIT",
   "repoUrl": "github.com/bompus/swarmail",
   "images": {
-    "banner-dark.svg": "94b6374f6c9711d592ec57faf9b99eb21f5d49eeb91ee502121d40323fac1ab1",
-    "banner-light.svg": "5941b066159975a5a95bc8c21c52fef147e007bc1c449b6c1a69e448dd03b72a",
-    "social-preview.svg": "da25d156100d5ade660a1fe50c1185722c48588e5327ef1ae7150390d8920bb7",
-    "social-preview.png": "a22e0b3cfa2419571cbaffe3b28279f6c762af97219f31a59262e937b8181ab1"
+    "banner-dark.svg": "f7ebe39aacfb92b63d9a1765b83d9fd9361eba3a9498098dfb0263172249eee1",
+    "banner-light.svg": "4960489330c01d8bdedd9c96d56a7def65ec3e89433dc16c42c4177e2b3d1163",
+    "social-preview.svg": "66c5c720cb0681544dd4a331e33aa4db9f0eb05637f239c2bd1a2f9b20b304f2",
+    "social-preview.png": "0d8e3ca5332ba0d264200d352c225274073bb250616fad604003a936250930a9"
   }
 }

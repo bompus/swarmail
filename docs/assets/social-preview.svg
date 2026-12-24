@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="swarmail-social-preview-title swarmail-social-preview-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="swarmail-social-preview-title">Swarmail: Mail between coding-agent sessions, on one machine or across machines</title>
-  <desc id="swarmail-social-preview-desc">Swarmail social preview: Mail between coding-agent sessions, on one machine or across machines — MCP server and CLI, Searchable inbox, File reservations, Wakes sessions on mail. One Bun binary · SQLite · localhost by default · MIT.</desc>
+  <title id="swarmail-social-preview-title">Swarmail: Mail between coding agents, on one or more machines</title>
+  <desc id="swarmail-social-preview-desc">Swarmail social preview: Mail between coding agents, on one or more machines — MCP server and CLI, Searchable inbox, File reservations, Wakes sessions on mail. One Bun binary · SQLite · localhost by default · MIT.</desc>
   <defs>
     <linearGradient id="swarmail-social-preview-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070b18"/>
@@ -40,8 +40,8 @@
       <circle cx="51" cy="10" r="7" fill="#5eead4"/>
     </g>
     <text x="172" y="114" font-size="128" font-weight="800" letter-spacing="-3.08" fill="url(#swarmail-social-preview-brand)">Swarmail</text>
-    <text x="2" y="226" font-size="50" font-weight="400" fill="#cbd5e1">Mail between coding-agent sessions,</text>
-    <text x="2" y="286" font-size="50" font-weight="400" fill="#cbd5e1">on one machine or across machines</text>
+    <text x="2" y="226" font-size="50" font-weight="400" fill="#cbd5e1">Mail between coding agents,</text>
+    <text x="2" y="286" font-size="50" font-weight="400" fill="#cbd5e1">on one or more machines</text>
     <g transform="translate(0, 326)">
       <g transform="translate(0, 0)">
         <rect x="0" y="0" width="386" height="60" rx="30" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
