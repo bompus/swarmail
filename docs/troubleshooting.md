@@ -12,8 +12,8 @@ An answer that starts with `{"status":"alive"` means it is. This is the default 
 that port. If `SWARMAIL_URL` names a hub on another machine, ask that address instead, such as
 `curl http://<hub address>:18765/healthz`, and look at the server there.
 
-If nothing answers, look at the server and start it again
-from your clone of the repository:
+If nothing answers and you start the server yourself with `swarmail serve`, run that command again with the same
+settings. If the install steps set it up, look at it and start it again from your clone of the repository:
 
 | System  | See what happened                          | Build and start it again        |
 | ------- | ------------------------------------------ | ------------------------------- |
