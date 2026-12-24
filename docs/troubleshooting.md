@@ -70,8 +70,8 @@ program.
 
 ## Mail arrives, but the other agent does nothing
 
-- **Its host may not wake sessions.** Claude Code and Cursor do. Others see mail at their next inbox check unless you set
-  up a [bridge](wake-bridges.md). [Provider coverage](provider-coverage.md#summary) lists every host.
+- **Its host may not wake sessions.** Claude Code and Cursor do. The others see mail while they work or when they next
+  read their inbox, unless you set up a [bridge](wake-bridges.md). [Provider coverage](provider-coverage.md#summary) lists every host.
 - **Cursor stops after five wakes** without a prompt from you. Write something in that session.
 - **The mail may be quiet.** Between T3 Code sessions, ordinary mail that asks for no acknowledgement does not wake the
   receiver ([sending](usage.md#sending)).
