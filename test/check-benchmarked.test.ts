@@ -206,51 +206,51 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
     ["intro commit", benchDoc.replace(`[\`${exp.commitShort}\`]`, `[\`${altCommit}\`]`)],
     [
       "Summary Swarmail send p50",
-      mutateTableRowCell(benchDoc, "Send, p50", 1, (cell) =>
+      mutateTableRowCell(benchDoc, "Send, p50 ↓", 1, (cell) =>
         cell.replace(swarmail.sendMs, `${bumpDecimal(swarmail.sendMs.split(" ")[0]!)} ms`),
       ),
     ],
     [
       "Summary Rust search p50 trailing digit",
-      mutateTableRowCell(benchDoc, "Search, p50", 5, (cell) =>
+      mutateTableRowCell(benchDoc, "Search, p50 ↓", 5, (cell) =>
         cell.replace(rust.searchMs, rust.searchMs.replace(" ms", "9 ms")),
       ),
     ],
     [
       "Summary Python peak memory",
-      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 4, (cell) =>
+      mutateTableRowCell(benchDoc, "Peak memory (RSS) ↓", 4, (cell) =>
         cell.replace(python.peakMem, `${bumpInt(python.peakMem.split(" ")[0]!)} MiB`),
       ),
     ],
     [
       "Summary Rust peak memory multiplier drift",
-      mutateTableRowCell(benchDoc, "Peak memory (RSS)", 5, (cell) => bumpMultiplier(cell, 5)),
+      mutateTableRowCell(benchDoc, "Peak memory (RSS) ↓", 5, (cell) => bumpMultiplier(cell, 5)),
     ],
     [
       "Summary exact Idle CPU ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Idle CPU", 4, (cell) => bumpMultiplier(cell, 1)),
+      mutateTableRowCell(benchDoc, "Idle CPU ↓", 4, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
       "Summary exact Rust send p50 ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Send, p50", 5, (cell) => bumpMultiplier(cell, 1)),
+      mutateTableRowCell(benchDoc, "Send, p50 ↓", 5, (cell) => bumpMultiplier(cell, 1)),
     ],
     [
       "Summary exact agent-inbox send p50 ratio off by one displayed step",
-      mutateTableRowCell(benchDoc, "Send, p50", 3, (cell) => bumpMultiplier(cell, -1)),
+      mutateTableRowCell(benchDoc, "Send, p50 ↓", 3, (cell) => bumpMultiplier(cell, -1)),
     ],
     [
       "Summary malformed decimal multiplier",
-      mutateTableRowCell(benchDoc, "Idle memory (RSS)", 5, (cell) =>
+      mutateTableRowCell(benchDoc, "Idle memory (RSS) ↓", 5, (cell) =>
         cell.replace(/\(\d+(?:\.\d+)?×\)/, "(4.1.0×)"),
       ),
     ],
     [
       "Summary unexpected multiplier on Swarmail baseline",
-      mutateTableRowCell(benchDoc, "Startup to healthy (hyperfine)", 1, (cell) => `${cell} (9×)`),
+      mutateTableRowCell(benchDoc, "Startup to healthy (hyperfine) ↓", 1, (cell) => `${cell} (9×)`),
     ],
     [
       "Summary unexpected multiplier on unavailable search",
-      mutateTableRowCell(benchDoc, "Search, p50", 2, (cell) => `${cell} (2.0×)`),
+      mutateTableRowCell(benchDoc, "Search, p50 ↓", 2, (cell) => `${cell} (2.0×)`),
     ],
     [
       "Summary columns out of order",
