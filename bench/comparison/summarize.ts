@@ -218,7 +218,7 @@ const summaryRow = (
   get: (s: ServerMetrics) => number | null,
   higherIsBetter = false,
 ) => [
-  label,
+  `${label} ${higherIsBetter ? "↑" : "↓"}`,
   ...all.map((s) => {
     const [value, base] = [get(s), get(ours)!];
     if (value === null) {

@@ -20,23 +20,23 @@ runs. The multiplier shows how much worse than Swarmail each server did. It is
 computed from those medians, and from the hyperfine means for startup. Swarmail
 is the first column, and the other servers follow in alphabetical order.
 
-|                                | **Swarmail** | agentbus           | agent-inbox*       | mcp_agent_mail     | mcp_agent_mail_rust | Project Relay     |
-| ------------------------------ | ------------ | ------------------ | ------------------ | ------------------ | ------------------- | ----------------- |
-| Startup to healthy (hyperfine) | 40.2 ms      | 333 ms (8.3×)      | 216 ms (5.4×)      | 760 ms (19×)       | 202 ms (5.0×)       | 111 ms (2.8×)     |
-| Ready, timed in-process        | 11.6 ms      | 298 ms (26×)       | 215 ms (19×)       | 750 ms (64×)       | 173 ms (15×)        | 77.8 ms (6.7×)    |
-| Idle memory (RSS)              | 30.2 MiB     | 89.1 MiB (3.0×)    | 66.0 MiB (2.2×)    | 165 MiB (5.5×)     | 267 MiB (8.8×)      | 103 MiB (3.4×)    |
-| Idle CPU                       | 10 ms/min    | 50 ms/min (5.0×)   | 60 ms/min (6.0×)   | 40 ms/min (4.0×)   | 120 ms/min (12×)    | 30 ms/min (3.0×)  |
-| Load 250 seed messages         | 32.3 ms      | 274 ms (8.5×)      | 337 ms (10×)       | 11,299 ms (350×)   | 3,221 ms (100×)     | 380 ms (12×)      |
-| Send, p50                      | 0.052 ms     | 1.04 ms (20×)      | 0.774 ms (15×)     | 52.4 ms (1002×)    | 13.0 ms (248×)      | 1.11 ms (21×)     |
-| Fetch inbox, p50               | 0.080 ms     | 0.817 ms (10×)     | 2.13 ms (26×)      | 15.4 ms (192×)     | 1.93 ms (24×)       | 1.19 ms (15×)     |
-| List agents, p50               | 0.094 ms     | 0.763 ms (8.1×)    | 0.590 ms (6.3×)    | 2.42 ms (26×)      | 1.60 ms (17×)       | 1.17 ms (13×)     |
-| Search, p50                    | 0.183 ms     | no search tool     | 2.41 ms (13×)      | 6.95 ms (38×)      | 24.2 ms (132×)      | no search tool    |
-| Send, 8 clients                | 14,084 req/s | 1,444 req/s (9.8×) | 1,959 req/s (7.2×) | 13.0 req/s (1088×) | 275 req/s (51×)     | 1,212 req/s (12×) |
-| Fetch inbox, 8 clients         | 18,313 req/s | 1,617 req/s (11×)  | 299 req/s (61×)    | 62.7 req/s (292×)  | 2,791 req/s (6.6×)  | 1,398 req/s (13×) |
-| List agents, 8 clients         | 16,066 req/s | 1,725 req/s (9.3×) | 2,503 req/s (6.4×) | 300 req/s (54×)    | 4,376 req/s (3.7×)  | 1,293 req/s (12×) |
-| Search, 8 clients              | 6,683 req/s  | no search tool     | 338 req/s (20×)    | 134 req/s (50×)    | 71.2 req/s (94×)    | no search tool    |
-| CPU for the timed calls        | 0.420 s      | 2.35 s (5.6×)†     | 8.85 s (21×)       | 133 s (317×)       | 48.3 s (115×)       | 3.35 s (8.0×)†    |
-| Peak memory (RSS)              | 66.7 MiB     | 102 MiB (1.5×)     | 121 MiB (1.8×)     | 276 MiB (4.1×)     | 829 MiB (12×)       | 269 MiB (4.0×)    |
+|                                  | **Swarmail** | agentbus           | agent-inbox*       | mcp_agent_mail     | mcp_agent_mail_rust | Project Relay     |
+| -------------------------------- | ------------ | ------------------ | ------------------ | ------------------ | ------------------- | ----------------- |
+| Startup to healthy (hyperfine) ↓ | 40.2 ms      | 333 ms (8.3×)      | 216 ms (5.4×)      | 760 ms (19×)       | 202 ms (5.0×)       | 111 ms (2.8×)     |
+| Ready, timed in-process ↓        | 11.6 ms      | 298 ms (26×)       | 215 ms (19×)       | 750 ms (64×)       | 173 ms (15×)        | 77.8 ms (6.7×)    |
+| Idle memory (RSS) ↓              | 30.2 MiB     | 89.1 MiB (3.0×)    | 66.0 MiB (2.2×)    | 165 MiB (5.5×)     | 267 MiB (8.8×)      | 103 MiB (3.4×)    |
+| Idle CPU ↓                       | 10 ms/min    | 50 ms/min (5.0×)   | 60 ms/min (6.0×)   | 40 ms/min (4.0×)   | 120 ms/min (12×)    | 30 ms/min (3.0×)  |
+| Load 250 seed messages ↓         | 32.3 ms      | 274 ms (8.5×)      | 337 ms (10×)       | 11,299 ms (350×)   | 3,221 ms (100×)     | 380 ms (12×)      |
+| Send, p50 ↓                      | 0.052 ms     | 1.04 ms (20×)      | 0.774 ms (15×)     | 52.4 ms (1002×)    | 13.0 ms (248×)      | 1.11 ms (21×)     |
+| Fetch inbox, p50 ↓               | 0.080 ms     | 0.817 ms (10×)     | 2.13 ms (26×)      | 15.4 ms (192×)     | 1.93 ms (24×)       | 1.19 ms (15×)     |
+| List agents, p50 ↓               | 0.094 ms     | 0.763 ms (8.1×)    | 0.590 ms (6.3×)    | 2.42 ms (26×)      | 1.60 ms (17×)       | 1.17 ms (13×)     |
+| Search, p50 ↓                    | 0.183 ms     | no search tool     | 2.41 ms (13×)      | 6.95 ms (38×)      | 24.2 ms (132×)      | no search tool    |
+| Send, 8 clients ↑                | 14,084 req/s | 1,444 req/s (9.8×) | 1,959 req/s (7.2×) | 13.0 req/s (1088×) | 275 req/s (51×)     | 1,212 req/s (12×) |
+| Fetch inbox, 8 clients ↑         | 18,313 req/s | 1,617 req/s (11×)  | 299 req/s (61×)    | 62.7 req/s (292×)  | 2,791 req/s (6.6×)  | 1,398 req/s (13×) |
+| List agents, 8 clients ↑         | 16,066 req/s | 1,725 req/s (9.3×) | 2,503 req/s (6.4×) | 300 req/s (54×)    | 4,376 req/s (3.7×)  | 1,293 req/s (12×) |
+| Search, 8 clients ↑              | 6,683 req/s  | no search tool     | 338 req/s (20×)    | 134 req/s (50×)    | 71.2 req/s (94×)    | no search tool    |
+| CPU for the timed calls ↓        | 0.420 s      | 2.35 s (5.6×)†     | 8.85 s (21×)       | 133 s (317×)       | 48.3 s (115×)       | 3.35 s (8.0×)†    |
+| Peak memory (RSS) ↓              | 66.7 MiB     | 102 MiB (1.5×)     | 121 MiB (1.8×)     | 276 MiB (4.1×)     | 829 MiB (12×)       | 269 MiB (4.0×)    |
 
 \* agent-inbox is only partly comparable. Its inbox pages hold up to 50
 messages instead of 20 (it returned 31 in the latency calls), it lists a global

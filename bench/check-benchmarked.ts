@@ -495,7 +495,7 @@ export function checkDocNumbers(opts: {
     ratio: (srv: ServerMetrics) => RatioSpec | null;
   }> = [
     {
-      rowLabel: "Startup to healthy (hyperfine)",
+      rowLabel: "Startup to healthy (hyperfine) ↓",
       field: "startup",
       ratio: (s) => ({
         num: s.startupHyperfineMs.mean,
@@ -505,17 +505,17 @@ export function checkDocNumbers(opts: {
       }),
     },
     {
-      rowLabel: "Ready, timed in-process",
+      rowLabel: "Ready, timed in-process ↓",
       field: "ready",
       ratio: (s) => ({ num: s.readyInProcessMs, den: swarmailRaw.readyInProcessMs }),
     },
     {
-      rowLabel: "Idle memory (RSS)",
+      rowLabel: "Idle memory (RSS) ↓",
       field: "idleMem",
       ratio: (s) => ({ num: s.idleMemoryMiB, den: swarmailRaw.idleMemoryMiB }),
     },
     {
-      rowLabel: "Idle CPU",
+      rowLabel: "Idle CPU ↓",
       field: "idleCpu",
       ratio: (s) =>
         s.idleCpuMsPerMin === 0 || swarmailRaw.idleCpuMsPerMin === 0
@@ -523,12 +523,12 @@ export function checkDocNumbers(opts: {
           : { num: s.idleCpuMsPerMin, den: swarmailRaw.idleCpuMsPerMin, exact: true },
     },
     {
-      rowLabel: "Load 250 seed messages",
+      rowLabel: "Load 250 seed messages ↓",
       field: "seedLoad",
       ratio: (s) => ({ num: s.seedLoadMs, den: swarmailRaw.seedLoadMs }),
     },
     {
-      rowLabel: "Send, p50",
+      rowLabel: "Send, p50 ↓",
       field: "sendMs",
       ratio: (s) => ({
         num: s.latencyMs.send,
@@ -537,17 +537,17 @@ export function checkDocNumbers(opts: {
       }),
     },
     {
-      rowLabel: "Fetch inbox, p50",
+      rowLabel: "Fetch inbox, p50 ↓",
       field: "fetchMs",
       ratio: (s) => ({ num: s.latencyMs.fetch, den: swarmailRaw.latencyMs.fetch }),
     },
     {
-      rowLabel: "List agents, p50",
+      rowLabel: "List agents, p50 ↓",
       field: "listMs",
       ratio: (s) => ({ num: s.latencyMs.list, den: swarmailRaw.latencyMs.list }),
     },
     {
-      rowLabel: "Search, p50",
+      rowLabel: "Search, p50 ↓",
       field: "searchMs",
       ratio: (s) =>
         s.latencyMs.search === null || swarmailRaw.latencyMs.search === null
@@ -555,22 +555,22 @@ export function checkDocNumbers(opts: {
           : { num: s.latencyMs.search, den: swarmailRaw.latencyMs.search },
     },
     {
-      rowLabel: "Send, 8 clients",
+      rowLabel: "Send, 8 clients ↑",
       field: "sendRps",
       ratio: (s) => ({ num: swarmailRaw.throughputRps.send, den: s.throughputRps.send }),
     },
     {
-      rowLabel: "Fetch inbox, 8 clients",
+      rowLabel: "Fetch inbox, 8 clients ↑",
       field: "fetchRps",
       ratio: (s) => ({ num: swarmailRaw.throughputRps.fetch, den: s.throughputRps.fetch }),
     },
     {
-      rowLabel: "List agents, 8 clients",
+      rowLabel: "List agents, 8 clients ↑",
       field: "listRps",
       ratio: (s) => ({ num: swarmailRaw.throughputRps.list, den: s.throughputRps.list }),
     },
     {
-      rowLabel: "Search, 8 clients",
+      rowLabel: "Search, 8 clients ↑",
       field: "searchRps",
       ratio: (s) =>
         s.throughputRps.search === null || swarmailRaw.throughputRps.search === null
@@ -578,12 +578,12 @@ export function checkDocNumbers(opts: {
           : { num: swarmailRaw.throughputRps.search, den: s.throughputRps.search },
     },
     {
-      rowLabel: "CPU for the timed calls",
+      rowLabel: "CPU for the timed calls ↓",
       field: "timedCpu",
       ratio: (s) => ({ num: s.timedCpuSec, den: swarmailRaw.timedCpuSec }),
     },
     {
-      rowLabel: "Peak memory (RSS)",
+      rowLabel: "Peak memory (RSS) ↓",
       field: "peakMem",
       ratio: (s) => ({ num: s.peakMemoryMiB, den: swarmailRaw.peakMemoryMiB }),
     },
