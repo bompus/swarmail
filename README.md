@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="https://docs.bompus.com/swarmail/">Documentation</a>&nbsp;·
   <a href="#install">Install</a>&nbsp;·
   <a href="docs/first-message.md">Send a first message</a>&nbsp;·
   <a href="#evaluate-it-with-your-agent">Check whether it fits your setup</a>&nbsp;·
@@ -225,7 +226,7 @@ servers.
 
 ## Documentation
 
-[The documentation overview](docs/README.md) lists every page: using Swarmail,
+Read it on [docs.bompus.com](https://docs.bompus.com/swarmail/), with search, or here: the [overview](docs/README.md) lists every page: using Swarmail,
 settings, waking other hosts, and comparisons.
 
 ## Development

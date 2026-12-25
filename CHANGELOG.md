@@ -7,6 +7,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 ### Added
 
 - The documentation has an overview (`docs/README.md`), a first-message walk-through and a troubleshooting page.
+- The documentation is also a website: [docs.bompus.com/swarmail](https://docs.bompus.com/swarmail/).
 
 ### Changed
 
