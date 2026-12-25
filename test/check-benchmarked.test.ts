@@ -258,7 +258,7 @@ test("stale headline figures in docs/benchmarks.md fail the drift check", () => 
     ],
     [
       "Summary missing row",
-      benchDoc.replace("| Startup to healthy (hyperfine) |", "| Startup removed |"),
+      benchDoc.replace("| Startup to healthy (hyperfine) ↓ |", "| Startup removed |"),
     ],
     [
       "Setup Bun version",
