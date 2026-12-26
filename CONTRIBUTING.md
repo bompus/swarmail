@@ -3,7 +3,6 @@
 Issues and pull requests are welcome: a bug in the server, the `swarmail`
 command or a setup script, support for another agent host, or a line in
 `docs/usage.md` that agents misread.
-Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## What fits
 
@@ -26,17 +25,22 @@ When you change `docs/usage.md` or the tool descriptions, say in the pull
 request which agent behavior it changes and how you saw it, such as a quoted
 reply from an agent that read the old and the new text.
 
-## Before you open a pull request
+## Setup
 
-1. Run `bun run check` and `bun run test`. CI runs them too.
-   `bun run check` needs Bun 1.4.4 or later for `bun fmt` and `bun check`. It also runs `shellcheck` and `shfmt` on the shell scripts, so
-   install both first (CI uses shellcheck 0.11.0 and shfmt 3.15.0).
-   On macOS, run `sudo ifconfig lo0 alias 127.0.0.2` once after each restart: the
-   remote-listener tests need that second loopback address.
-2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
-   notice since the last release.
-3. If you changed the README or `docs/usage.md`, rerun `evals/docs-check`
-   (its README says how) and read the failures.
+Run `bun run check` and `bun run test`. CI runs them too.
+`bun run check` needs Bun 1.4.4 or later for `bun fmt` and `bun check`. It also runs `shellcheck` and `shfmt` on the shell scripts, so
+install both first (CI uses shellcheck 0.11.0 and shfmt 3.15.0).
+On macOS, run `sudo ifconfig lo0 alias 127.0.0.2` once after each restart: the
+remote-listener tests need that second loopback address.
+
+## Pull requests
+
+- Keep a change to one topic. A bug fix has a test that fails before the fix.
+- A change that users will notice since the last release gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md),
+  or changes the line it belongs to. Before the first release, only a new feature does.
+- Never commit credentials, customer data, or the names or paths of private projects.
+- If you changed the README or `docs/usage.md`, rerun `evals/docs-check`
+  (its README says how) and read the failures.
 
 ## Building
 
@@ -61,8 +65,8 @@ limits of the measurements for the tested mail contracts.
 
 ## How changes land
 
-The maintainer lands pull requests by rebasing them onto `main` and
-fast-forwarding, so your commits keep you as their author. Contributions are licensed under the MIT licence in
+The maintainer lands pull requests, and your commits keep you as their author.
+They are rebased onto `main`, which is then fast-forwarded. Contributions are licensed under the MIT licence in
 `LICENSE`. When you adapt someone else's work, credit it in
 `THIRD_PARTY_NOTICES.md` and beside the adapted text.
 
@@ -241,3 +245,7 @@ fails until every folder in `packages/` is named in this section.
   description and MCP component text edited in the form. It shows no version, so
   releases need no change. Its text lives on the site, not in this repository,
   and it is not known how to edit it after publishing.
+
+## Conduct
+
+Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
