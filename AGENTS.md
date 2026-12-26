@@ -49,7 +49,7 @@ there, close the pull request with a comment naming the landing commit.
   the pull request which behavior changed and how you saw it.
 - After a change to the README or `docs/usage.md`, rerun `evals/docs-check` (its
   README says how) and read the failures.
-- A change users will notice gets a `CHANGELOG.md` entry under `Unreleased`.
+- A change users will notice since the last release gets a `CHANGELOG.md` entry under `Unreleased`.
 - Release steps (tag, publish, listings, announcement) follow `CONTRIBUTING.md`
   and need the maintainer's go-ahead.
 - Run JavaScript and TypeScript with Bun. `scripts/build.ts` builds the server

@@ -34,7 +34,7 @@ reply from an agent that read the old and the new text.
    On macOS, run `sudo ifconfig lo0 alias 127.0.0.2` once after each restart: the
    remote-listener tests need that second loopback address.
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
-   notice.
+   notice since the last release.
 3. If you changed the README or `docs/usage.md`, rerun `evals/docs-check`
    (its README says how) and read the failures.
 
