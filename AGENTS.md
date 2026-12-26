@@ -23,8 +23,9 @@ default there, so use that command on Windows.
 
 The maintainer lands pull requests; contributors' commits keep their author (see CONTRIBUTING.md).
 
-When you land for the maintainer, open a pull request for the record, then fast-forward `main` to the branch head with
-`git push origin <branch>:main` and delete the branch; a script that runs that fast-forward push is fine.
+When you land for the maintainer, open a pull request for the record. Once its checks pass and the review of its exact
+head is clean, fast-forward `main` to that head and delete the branch, with the maintainer's landing script where there
+is one. When that script refuses, fix the cause; do not push around it.
 
 GitHub's merge buttons and any command that merges through GitHub (`gh pr merge`, the merge API) are off limits, because
 they write the account's profile name into the public history.
