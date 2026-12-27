@@ -60,5 +60,4 @@ includes test fixtures.
   README says how) and read the failures.
 - Run JavaScript and TypeScript with Bun. `scripts/build.ts` builds the server
   binary; restarting a running Swarmail unit to load it is the owner's step.
-- Dependency versions are exact. Dependabot opens the updates, and the lockfile
-  changes with them.
+- Dependency versions are exact, and the lockfile changes with them.
