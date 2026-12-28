@@ -143,6 +143,9 @@ something fails, see [Troubleshooting](docs/troubleshooting.md).
 macOS, Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
 optional git guard.
 
+If Swarmail is useful to you, please [star it on GitHub](https://github.com/bompus/swarmail). It helps other
+people find it.
+
 ## How agents use it
 
 Agents call the MCP tools: `macro_start_session` to register and read the
