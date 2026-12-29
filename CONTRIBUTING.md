@@ -88,8 +88,9 @@ in step 1 merges, and so before anything is tagged or published, review the
 public materials against the version being released. This follows the
 house-rules rule "Release batching", which asks for that audit. Land every
 correction first, and note the materials checked and the evidence for their
-claims in the pull request. A release needs no new measurements for this; label
-an older result with the version it was measured on.
+claims in the pull request. A release whose code in `src/` differs from the
+measured code needs a new benchmark run, in step 2. Comments do not count, and a
+change between releases needs no run.
 
 - Whether what Swarmail says it is still matches what it does. Read the
   changelog since the last release and list each change in where Swarmail
@@ -105,11 +106,11 @@ an older result with the version it was measured on.
   If this release changed the README or `docs/usage.md`, rerun
   `evals/docs-check` (its README says how) and read the failures.
 - `docs/benchmarks.md` and the benchmark numbers and charts in the README,
-  including the list of versions they were not remeasured for. `bun run check:docs`
+  including the version they were measured on. `bun run check:docs`
   (included in `bun run check` and CI) verifies the headline and table figures in
   `README.md`, `docs/settings.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
   and `bun run check:benchmarked` (run by the Release workflow) also verifies
-  the release benchmark provenance. To measure again, follow
+  that `src/` has the code that was measured. To measure again, follow
   `bench/comparison/README.md`; its `summarize.ts` writes `summary.json`.
 - Graphics in `docs/assets/` (banner, GitHub social preview, benchmark
   charts, demo recording) and their alt text. `docs/assets/README.md` says how
@@ -125,7 +126,10 @@ an older result with the version it was measured on.
    `packages/mcp-relay/package.json`, `gemini-extension.json` and both version
    fields in `server.json` to the same `X.Y.Z`. Rename the `Unreleased`
    heading in `CHANGELOG.md` to `X.Y.Z - YYYY-MM-DD`. `bun run check` rejects version drift.
-2. After it lands, tag its commit on `main` `vX.Y.Z` and push the tag. The
+2. After it lands, run `bun run check:benchmarked`. If it asks for a new run,
+   measure that commit as `bench/comparison/README.md` says, and land the results
+   in a pull request of their own.
+   Then tag the newest commit on `main` `vX.Y.Z` and push the tag. The
    [Release workflow](.github/workflows/release.yml) takes it from there. It
    stops unless the tag matches the version in `package.json` and its commit is
    on `main`, and runs `bun run check` and `bun test`. It then

@@ -34,6 +34,8 @@ jobs:
         with:
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
+          # check:benchmarked reads the commit that was measured.
+          fetch-depth: 0
       - name: The tag names the version in package.json and is on main
         id: guard
         env:

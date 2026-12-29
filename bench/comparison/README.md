@@ -50,7 +50,9 @@ bun bench/comparison/summarize.ts /path/to/run 0.11.1 2026-12-22
 The output directory must not exist. `summarize.ts` takes the Swarmail release
 and the date measured, and needs all six servers and three rounds. It refuses a
 run whose servers changed between stages, or whose Swarmail was not compiled
-from that release's tag with the Bun version that ran the driver. An arm stops
+from that release with the Bun version that ran the driver. The release is the
+commit of its tag, or the checked-out commit when it has that version and no tag
+yet. An arm stops
 with an error when a server returns the wrong agents, search hits or inbox page,
 when a response fails or changes size, or when the stored message count is
 wrong. `exits.json` lists the exit code of every arm.

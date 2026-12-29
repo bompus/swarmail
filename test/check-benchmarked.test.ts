@@ -22,12 +22,6 @@ const bumpDecimal = (s: string) => {
 
 const bumpInt = (s: string) => (Number(s.replace(/,/g, "")) + 1).toLocaleString("en-US");
 
-const bumpVersion = (v: string) => {
-  const parts = v.split(".");
-  const last = Number(parts.at(-1) ?? 0) + 1;
-  return [...parts.slice(0, -1), String(last)].join(".");
-};
-
 const bumpDate = (isoDate: string) => {
   const d = new Date(`${isoDate}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
@@ -71,6 +65,12 @@ function bumpMultiplier(cell: string, delta: number): string {
     return `(${(Number(num) + delta * step).toFixed(decimals)}×)`;
   });
 }
+
+const bumpVersion = (v: string) => {
+  const parts = v.split(".");
+  const last = Number(parts.at(-1) ?? 0) + 1;
+  return [...parts.slice(0, -1), String(last)].join(".");
+};
 
 /** Bump Swarmail's send latency in the README performance table. */
 function staleSend(readme: string): string {
@@ -303,160 +303,79 @@ test("CLI --docs-only exits 0 on current repo and exits 1 on stale README or inv
   ]);
   expect(unknown.exitCode).toBe(1);
   expect(unknown.stderr.toString()).toContain("unknown argument: --unknown");
-
-  const combined = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-    "--record",
-    "--docs-only",
-  ]);
-  expect(combined.exitCode).toBe(1);
-  expect(combined.stderr.toString()).toContain("cannot be combined");
 });
 
-test("CLI default release gate enforces disclosure or recorded version/srcTree and doc drift", () => {
+test("a release needs the code that was measured", () => {
   const exp = loadExpectedFigures(rootDir);
-  const pkgVersion = (
-    JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as { version: string }
-  ).version;
-  const bumpedVersion = bumpVersion(pkgVersion);
-  const disclosure = `were measured on ${exp.release} and have not been remeasured for any later release.`;
-  const ensureDisclosure = (text: string) =>
-    text.replace(/\s+/g, " ").includes(disclosure)
-      ? text
-      : `${text}\n\nThese results ${disclosure}\n`;
-  const stripDisclosure = (text: string) =>
-    text.replace(
-      new RegExp(disclosure.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"), "g"),
-      "were measured for this release.",
-    );
-
   const dir = makeFixtureRepo();
-  const readmeOriginal = readFileSync(join(dir, "README.md"), "utf8");
-  const benchOriginal = readFileSync(join(dir, "docs", "benchmarks.md"), "utf8");
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: dir, encoding: "utf8" },
+    ).trim();
+  const source = join(dir, "src", "index.ts");
+  const commitSource = (text: string) => {
+    writeFileSync(source, text);
+    git("add", "src");
+    git("commit", "-q", "-m", "change");
+  };
+  const check = () => {
+    const run = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
+    return { exitCode: run.exitCode, output: `${run.stdout}${run.stderr}` };
+  };
+  git("init", "-q");
+  commitSource("export const ok = true;\n");
 
-  // Without benchmarked.json: passes when both docs carry the older-commit disclosure derived from summary.json.
-  writeFileSync(join(dir, "README.md"), ensureDisclosure(readmeOriginal));
-  writeFileSync(join(dir, "docs", "benchmarks.md"), ensureDisclosure(benchOriginal));
-  const labeled = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
-  expect(labeled.exitCode).toBe(0);
-  expect(labeled.stdout.toString()).toContain("explicitly labeled as not remeasured");
+  // The measured commit is not in this repository.
+  expect(check()).toMatchObject({
+    exitCode: 1,
+    output: expect.stringContaining("cannot read the measured commit"),
+  });
 
-  // Dropping the disclosure fails the unrecorded release gate even if numbers still match.
-  writeFileSync(join(dir, "README.md"), stripDisclosure(readmeOriginal));
-  const missingDisclosure = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-  ]);
-  expect(missingDisclosure.exitCode).toBe(1);
-  expect(missingDisclosure.stderr.toString()).toContain("benchmarked.json is absent");
+  const measured = git("rev-parse", "HEAD");
+  for (const file of ["README.md", "docs/benchmarks.md", "bench/results/summary.json"]) {
+    const text = readFileSync(join(dir, file), "utf8");
+    writeFileSync(
+      join(dir, file),
+      text.replaceAll(exp.commit, measured).replaceAll(exp.commitShort, measured.slice(0, 7)),
+    );
+  }
+  expect(check()).toMatchObject({
+    exitCode: 0,
+    output: expect.stringContaining("src/ has the code measured"),
+  });
 
-  // With --record: refuses to certify a historical campaign whose commit/src tree does not match HEAD:src.
-  execFileSync("git", ["init", "-q"], { cwd: dir });
-  execFileSync("git", ["add", "src/index.ts"], { cwd: dir });
-  execFileSync(
-    "git",
-    ["-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "init"],
-    { cwd: dir },
-  );
+  commitSource("// A comment changes no speed.\nexport const ok = true;\n");
+  expect(check().exitCode).toBe(0);
 
-  const mismatchedRecord = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-    "--record",
-  ]);
-  expect(mismatchedRecord.exitCode).toBe(1);
-  expect(mismatchedRecord.stderr.toString()).toContain("cannot record benchmarks");
+  // A figure that differs from the results fails, with the same code too.
+  const readme = readFileSync(join(dir, "README.md"), "utf8");
+  writeFileSync(join(dir, "README.md"), staleSend(readme));
+  expect(check()).toMatchObject({
+    exitCode: 1,
+    output: expect.stringContaining("README.md Performance Swarmail Send p50"),
+  });
+  writeFileSync(join(dir, "README.md"), readme);
 
-  // Bind the fixture campaign commit to HEAD and remove the historical disclosure to simulate a freshly measured release.
-  const headCommit = execFileSync("git", ["rev-parse", "HEAD"], {
-    encoding: "utf8",
-    cwd: dir,
-  }).trim();
-  const headShort = headCommit.slice(0, 7);
-  const summaryPath = join(dir, "bench", "results", "summary.json");
-  const summaryJson = JSON.parse(readFileSync(summaryPath, "utf8"));
-  summaryJson.comparison.commit = headCommit;
-  summaryJson.comparison.commitShort = headShort;
-  writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
-  const readmeRecorded = stripDisclosure(
-    readmeOriginal.replaceAll(exp.commit, headCommit).replaceAll(exp.commitShort, headShort),
-  );
-  const benchRecorded = stripDisclosure(
-    benchOriginal.replaceAll(exp.commit, headCommit).replaceAll(exp.commitShort, headShort),
-  );
-  writeFileSync(join(dir, "README.md"), readmeRecorded);
-  writeFileSync(join(dir, "docs", "benchmarks.md"), benchRecorded);
-
-  const rec = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-    "--record",
-  ]);
-  expect(rec.exitCode).toBe(0);
-  expect(rec.stdout.toString()).toContain(`recorded version ${pkgVersion}`);
-
-  const pass = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
-  expect(pass.exitCode).toBe(0);
-  expect(pass.stdout.toString()).toContain(`benchmarks recorded for version ${pkgVersion}`);
-  expect(pass.stdout.toString()).toContain("headline figures match");
-
-  // Stale README still fails even when benchmarked.json matches.
-  writeFileSync(join(dir, "README.md"), staleSend(readmeRecorded));
-  const stale = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
-  expect(stale.exitCode).toBe(1);
-  expect(stale.stderr.toString()).toContain("README.md Performance Swarmail Send p50");
-
-  // Replacing campaign summary after recording invalidates verification.
-  writeFileSync(join(dir, "README.md"), readmeRecorded);
-  const originalSummaryText = readFileSync(summaryPath, "utf8");
-  summaryJson.comparison.rpsRoundVariationPct = Number(exp.rpsRoundVariationPct) + 1;
-  writeFileSync(summaryPath, JSON.stringify(summaryJson, null, 2) + "\n");
-  const changedCampaign = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-  ]);
-  expect(changedCampaign.exitCode).toBe(1);
-  expect(changedCampaign.stderr.toString()).toContain(`last recorded for version ${pkgVersion}`);
-  writeFileSync(summaryPath, originalSummaryText);
-
-  // Version bump invalidates recorded benchmarked.json.
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: bumpedVersion }) + "\n");
-  const bumped = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
-  expect(bumped.exitCode).toBe(1);
-  expect(bumped.stderr.toString()).toContain(`last recorded for version ${pkgVersion}`);
-
-  // Uncommitted edits to src/ invalidate recorded benchmarked.json and block --record without overwriting it.
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: pkgVersion }) + "\n");
-  const priorRecord = readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8");
-  writeFileSync(join(dir, "src", "index.ts"), "export const ok = false;\n");
-  const dirtyRecord = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-    "--record",
-  ]);
-  expect(dirtyRecord.exitCode).toBe(1);
-  expect(dirtyRecord.stderr.toString()).toContain("cannot record benchmarks");
-  expect(readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8")).toBe(priorRecord);
-  const dirty = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
-  expect(dirty.exitCode).toBe(1);
-  expect(dirty.stderr.toString()).toContain("uncommitted or untracked changes in src/");
-
-  // Untracked source files (e.g. src/main.ts) also block --record and invalidate verification.
-  execFileSync("git", ["checkout", "--", "src/index.ts"], { cwd: dir });
   writeFileSync(join(dir, "src", "main.ts"), "export const entry = true;\n");
-  const untrackedRecord = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-    "--record",
-  ]);
-  expect(untrackedRecord.exitCode).toBe(1);
-  expect(untrackedRecord.stderr.toString()).toContain("cannot record benchmarks");
-  expect(readFileSync(join(dir, "bench", "results", "benchmarked.json"), "utf8")).toBe(priorRecord);
-  const untrackedCheck = Bun.spawnSync([
-    process.execPath,
-    join(dir, "bench", "check-benchmarked.ts"),
-  ]);
-  expect(untrackedCheck.exitCode).toBe(1);
-  expect(untrackedCheck.stderr.toString()).toContain("uncommitted or untracked changes in src/");
+  expect(check()).toMatchObject({
+    exitCode: 1,
+    output: expect.stringContaining("uncommitted changes"),
+  });
+  rmSync(join(dir, "src", "main.ts"));
+
+  commitSource("export const ok = false;\n");
+  expect(check()).toMatchObject({
+    exitCode: 1,
+    output: expect.stringContaining("measure again"),
+  });
 });

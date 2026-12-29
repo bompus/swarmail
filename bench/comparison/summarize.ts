@@ -88,7 +88,12 @@ for (const name of Object.keys(SERVERS)) {
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-const commit = git("rev-parse", `v${release}^{commit}`);
+// A release is measured after its version lands and before its tag, so without a tag it is this checkout's commit.
+const isTagged = git("tag", "--list", `v${release}`) !== "";
+if (!isTagged && JSON.parse(git("show", "HEAD:package.json")).version !== release) {
+  throw new Error(`There is no tag v${release}, and HEAD has another version`);
+}
+const commit = git("rev-parse", isTagged ? `v${release}^{commit}` : "HEAD");
 // `swarmail version` prints a hash of the source, lockfile, build flags and Bun version it was compiled from, so a
 // match proves both the commit and the compiler that the docs name.
 const { bun: runtime, build: measured } = roundsOf("swarmail")[0]!;
@@ -100,7 +105,7 @@ try {
   const expected = sourceHash(source, runtime);
   if (measured.identity !== expected) {
     throw new Error(
-      `The run measured Swarmail build ${measured.identity}, but v${release} compiled with Bun ${runtime} is ${expected}`,
+      `The run measured Swarmail build ${measured.identity}, but ${commit} compiled with Bun ${runtime} is ${expected}`,
     );
   }
 } finally {

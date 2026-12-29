@@ -1,11 +1,9 @@
 // Release and doc-drift gate:
 // - `bun bench/check-benchmarked.ts --docs-only` verifies headline benchmark figures in README.md, docs/settings.md and docs/benchmarks.md
 //   directly against bench/results/summary.json (wired into `bun run check` and CI).
-// - `bun bench/check-benchmarked.ts --record` stores the package version and git tree of src/ in bench/results/benchmarked.json.
-// - `bun bench/check-benchmarked.ts` runs both the release provenance check and the doc-drift check (used by release.yml).
-import { createHash } from "node:crypto";
+// - `bun bench/check-benchmarked.ts` also checks that src/ has the code that was measured (used by release.yml).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -85,13 +83,6 @@ const halfUlp = (v: number): number => {
   }
   return 0.5;
 };
-
-/** SHA-256 digest of bench/results/summary.json to bind a recorded benchmark proof to its campaign data. */
-function summaryDigest(rootDir: string): string {
-  return createHash("sha256")
-    .update(readFileSync(join(rootDir, "bench", "results", "summary.json")))
-    .digest("hex");
-}
 
 /** Return tracked modifications and untracked files under src/. */
 function findDirtySourceFiles(rootDir: string): string[] {
@@ -616,158 +607,72 @@ export function checkDocNumbers(opts: {
   return errors;
 }
 
-/**
- * Full release benchmark provenance check:
- * - If bench/results/benchmarked.json exists, package.json version and HEAD:src tree must match it.
- * - Otherwise, both README.md and docs/benchmarks.md must disclose that results were measured at the
- *   older commit and have not been remeasured for newer releases (matching CONTRIBUTING.md).
- */
-export function checkReleaseBenchmarkGate(opts: {
-  rootDir: string;
-  readmeText?: string;
-  benchmarksDocText?: string;
-}): { ok: boolean; message: string } {
-  const { rootDir } = opts;
-  const recordedFile = join(rootDir, "bench", "results", "benchmarked.json");
-  if (existsSync(recordedFile)) {
-    const { version } = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {
-      version: string;
-    };
-    const srcTree = execFileSync("git", ["rev-parse", "HEAD:src"], {
+/** The code of a git tree without comments and spaces, which change no speed or size. */
+function codeOf(rootDir: string, tree: string): string {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
       encoding: "utf8",
       cwd: rootDir,
-    }).trim();
-    const recorded = JSON.parse(readFileSync(recordedFile, "utf8")) as {
-      version?: string;
-      srcTree?: string;
-      comparisonCommit?: string;
-      summarySha256?: string;
-      date?: string;
-    };
-    const summary = readSummary(rootDir);
-    const currentDigest = summaryDigest(rootDir);
-    if (
-      recorded.version !== version ||
-      recorded.srcTree !== srcTree ||
-      recorded.comparisonCommit !== summary.comparison.commit ||
-      recorded.summarySha256 !== currentDigest
-    ) {
-      return {
-        ok: false,
-        message: `the benchmarks were last recorded for version ${recorded.version}, src tree ${recorded.srcTree}, campaign ${recorded.comparisonCommit ?? "none"}; current state is version ${version}, src tree ${srcTree}, campaign ${summary.comparison.commit}. Re-run them, then \`bun bench/check-benchmarked.ts --record\``,
-      };
-    }
-    const dirtySrc = findDirtySourceFiles(rootDir);
-    if (dirtySrc.length > 0) {
-      return {
-        ok: false,
-        message: `uncommitted or untracked changes in src/ invalidate recorded benchmarks:\n  ${dirtySrc.join("\n  ")}`,
-      };
-    }
-    return { ok: true, message: `benchmarks recorded for version ${version} (${recorded.date})` };
-  }
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  const transpiler = new Bun.Transpiler({ loader: "ts", minifyWhitespace: true });
+  return git("ls-tree", "-r", "--format=%(objectname) %(path)", tree)
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [blob = "", file = ""] = line.split(" ");
+      return `${file}\n${transpiler.transformSync(git("cat-file", "blob", blob))}`;
+    })
+    .join("\n");
+}
 
-  const exp = loadExpectedFigures(rootDir);
-  const readme = collapseWs(opts.readmeText ?? readFileSync(join(rootDir, "README.md"), "utf8"));
-  const benchDoc = collapseWs(
-    opts.benchmarksDocText ?? readFileSync(join(rootDir, "docs", "benchmarks.md"), "utf8"),
-  );
-  const disclosure = `were measured on ${exp.release} and have not been remeasured for any later release.`;
-  if (!readme.includes(disclosure) || !benchDoc.includes(disclosure)) {
+/** A release needs the code of src/ that bench/results/summary.json was measured with. */
+export function checkReleaseBenchmarkGate(rootDir: string): { ok: boolean; message: string } {
+  const { commit, commitShort, measuredDate } = readSummary(rootDir).comparison;
+  const dirtySrc = findDirtySourceFiles(rootDir);
+  if (dirtySrc.length > 0) {
+    return { ok: false, message: `src/ has uncommitted changes:\n  ${dirtySrc.join("\n  ")}` };
+  }
+  let measured: string;
+  try {
+    measured = codeOf(rootDir, `${commit}:src`);
+  } catch {
     return {
       ok: false,
-      message: `bench/results/benchmarked.json is absent and README.md / docs/benchmarks.md do not say that the results at ${exp.commitShort} ${disclosure}`,
+      message: `git cannot read the measured commit ${commit}; fetch the full history`,
     };
   }
-  return {
-    ok: true,
-    message: `benchmarks at ${exp.commitShort} (${exp.measuredDate}) explicitly labeled as not remeasured`,
-  };
+  if (measured !== codeOf(rootDir, "HEAD:src")) {
+    return {
+      ok: false,
+      message: `src/ has other code than ${commitShort}, which was measured on ${measuredDate}: measure again (bench/comparison/README.md)`,
+    };
+  }
+  return { ok: true, message: `src/ has the code measured at ${commitShort} on ${measuredDate}` };
 }
 
 function main() {
   const rootDir = fileURLToPath(new URL("..", import.meta.url));
   const rawArgs = process.argv.slice(2);
-  const allowed = new Set(["--record", "--docs-only"]);
+  const allowed = new Set(["--docs-only"]);
   for (const arg of rawArgs) {
     if (!allowed.has(arg)) {
       console.error(
-        `unknown argument: ${arg}. Usage: bun bench/check-benchmarked.ts [--record | --docs-only]`,
+        `unknown argument: ${arg}. Usage: bun bench/check-benchmarked.ts [--docs-only]`,
       );
       process.exit(1);
     }
   }
   const args = new Set(rawArgs);
-  if (args.has("--record") && args.has("--docs-only")) {
-    console.error("--record and --docs-only cannot be combined");
-    process.exit(1);
-  }
-
-  if (args.has("--record")) {
-    const dirtySrc = findDirtySourceFiles(rootDir);
-    if (dirtySrc.length > 0) {
-      console.error(
-        `cannot record benchmarks while src/ has uncommitted or untracked changes:\n  ${dirtySrc.join("\n  ")}`,
-      );
-      process.exit(1);
-    }
-    const file = join(rootDir, "bench", "results", "benchmarked.json");
-    const { version } = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {
-      version: string;
-    };
-    const srcTree = execFileSync("git", ["rev-parse", "HEAD:src"], {
-      encoding: "utf8",
-      cwd: rootDir,
-    }).trim();
-    const summary = readSummary(rootDir);
-    let measuredSrcTree: string;
-    try {
-      measuredSrcTree = execFileSync("git", ["rev-parse", `${summary.comparison.commit}:src`], {
-        encoding: "utf8",
-        cwd: rootDir,
-        stdio: ["ignore", "pipe", "pipe"],
-      }).trim();
-    } catch {
-      console.error(
-        `cannot record benchmarks: comparison commit ${summary.comparison.commit} from bench/results/summary.json is not resolvable in git`,
-      );
-      process.exit(1);
-    }
-    if (measuredSrcTree !== srcTree) {
-      console.error(
-        `cannot record benchmarks: HEAD:src (${srcTree}) does not match measured campaign ${summary.comparison.commit}:src (${measuredSrcTree})`,
-      );
-      process.exit(1);
-    }
-    writeFileSync(
-      file,
-      JSON.stringify(
-        {
-          version,
-          srcTree,
-          comparisonCommit: summary.comparison.commit,
-          summarySha256: summaryDigest(rootDir),
-          date: new Date().toISOString().slice(0, 10),
-        },
-        null,
-        2,
-      ) + "\n",
-    );
-    console.log(
-      `recorded version ${version}, src tree ${srcTree}, campaign ${summary.comparison.commitShort}`,
-    );
-    return;
-  }
-
   let failed = false;
 
   if (!args.has("--docs-only")) {
-    const rec = checkReleaseBenchmarkGate({ rootDir });
-    if (!rec.ok) {
-      console.error(rec.message);
-      failed = true;
+    const release = checkReleaseBenchmarkGate(rootDir);
+    if (release.ok) {
+      console.log(release.message);
     } else {
-      console.log(rec.message);
+      console.error(release.message);
+      failed = true;
     }
   }
 
