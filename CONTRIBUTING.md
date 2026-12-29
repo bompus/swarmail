@@ -63,6 +63,17 @@ preserved.
 records the generated/runtime comparison, TypeBox compatibility findings and the
 limits of the measurements for the tested mail contracts.
 
+## Speed
+
+A pull request that changes `src/` also runs `bun run count` on GitHub. It counts the processor instructions of the
+common tool calls, of starting the server and of loading the hooks. It fails when a call needs over 3% more than in the
+last release, or a start over 10% more. On Linux with `perf`, you can run it yourself in less than a minute.
+
+It sees only its own cases. When you make something else faster, add a case to `scripts/count-case.ts` and its number of
+turns to `scripts/count.ts`. Fewer instructions are mostly, but not always, less time, and the count leaves out what the
+system does, such as writing to the disk: a claim about speed still needs a measured time
+([bench/comparison](bench/comparison/README.md)).
+
 ## How changes land
 
 The maintainer lands pull requests, and your commits keep you as their author.

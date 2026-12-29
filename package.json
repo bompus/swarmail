@@ -15,7 +15,8 @@
     "check:docs": "bun bench/check-benchmarked.ts --docs-only",
     "check:benchmarked": "bun bench/check-benchmarked.ts",
     "check": "bun scripts/check-release.ts && bun scripts/check-public.ts && bun run check:docs && bun fmt --no-script --check && oxlint --deny-warnings . && bun run typecheck && bun run check:shell",
-    "check:shell": "bun scripts/check-shell.ts"
+    "check:shell": "bun scripts/check-shell.ts",
+    "count": "bun scripts/count.ts"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

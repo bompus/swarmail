@@ -1,0 +1,35 @@
+name: Speed
+# Counts the instructions of each case and fails when one needs clearly more than in the last release. On ARM, because
+# the x64 computers of GitHub do not let a program read the counters of the processor.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/count*"
+      - "tsconfig.json"
+      - ".github/workflows/speed.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  count:
+    name: No more work than in the last release
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Install perf
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "linux-tools-$(uname -r)"
+          sudo sysctl kernel.perf_event_paranoid=2
+      - run: bun scripts/count.ts
