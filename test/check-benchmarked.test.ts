@@ -4,7 +4,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkDocNumbers, loadExpectedFigures } from "../bench/check-benchmarked.ts";
+import {
+  checkDocNumbers,
+  checkReleaseBenchmarkGate,
+  loadExpectedFigures,
+} from "../bench/check-benchmarked.ts";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const temps: string[] = [];
@@ -337,6 +341,10 @@ test("a release needs the code that was measured", () => {
   writeFileSync(order, "one\n");
   git("init", "-q");
   commitSource("export const ok = true;\n");
+  const summaryFile = join(dir, "bench", "results", "summary.json");
+  const setRuntime = (from: string, to: string) =>
+    writeFileSync(summaryFile, readFileSync(summaryFile, "utf8").replaceAll(from, to));
+  setRuntime(exp.runtime, `Bun ${Bun.version}`);
 
   // The measured commit is not in this repository.
   expect(check()).toMatchObject({
@@ -349,7 +357,10 @@ test("a release needs the code that was measured", () => {
     const text = readFileSync(join(dir, file), "utf8");
     writeFileSync(
       join(dir, file),
-      text.replaceAll(exp.commit, measured).replaceAll(exp.commitShort, measured.slice(0, 7)),
+      text
+        .replaceAll(exp.commit, measured)
+        .replaceAll(exp.commitShort, measured.slice(0, 7))
+        .replaceAll(exp.runtime, `Bun ${Bun.version}`),
     );
   }
   expect(check()).toMatchObject({
@@ -388,4 +399,16 @@ test("a release needs the code that was measured", () => {
     exitCode: 1,
     output: expect.stringContaining("measure again"),
   });
+
+  // Bun puts the value of NODE_ENV into the code that it prints, unless told not to.
+  writeFileSync(order, "one\n");
+  commitSource('if (process.env.NODE_ENV === "development") work();\n');
+  const conditional = git("rev-parse", "HEAD");
+  writeFileSync(summaryFile, readFileSync(summaryFile, "utf8").replaceAll(measured, conditional));
+  expect(checkReleaseBenchmarkGate(dir).ok).toBe(true);
+  setRuntime(`Bun ${Bun.version}`, "Bun 1.4.2");
+  expect(checkReleaseBenchmarkGate(dir).message).toContain("measured with Bun 1.4.2");
+  setRuntime("Bun 1.4.2", `Bun ${Bun.version}`);
+  commitSource("if (true) work();\n");
+  expect(checkReleaseBenchmarkGate(dir).message).toContain("measure again");
 });

@@ -88,9 +88,9 @@ in step 1 merges, and so before anything is tagged or published, review the
 public materials against the version being released. This follows the
 house-rules rule "Release batching", which asks for that audit. Land every
 correction first, and note the materials checked and the evidence for their
-claims in the pull request. A release whose code, build flags or bytecode
-order differ from the measured ones needs a new benchmark run, in step 2. Comments do not count, and a
-change between releases needs no run.
+claims in the pull request. A release whose code, build flags, bytecode
+order or Bun version differ from the measured ones needs a new benchmark run, in
+step 2. Comments do not count, and a change between releases needs no run.
 
 - Whether what Swarmail says it is still matches what it does. Read the
   changelog since the last release and list each change in where Swarmail

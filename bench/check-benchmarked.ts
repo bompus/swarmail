@@ -622,7 +622,12 @@ function codeOf(rootDir: string, commit: string): string {
       cwd: rootDir,
       stdio: ["ignore", "pipe", "pipe"],
     });
-  const transpiler = new Bun.Transpiler({ loader: "ts", minifyWhitespace: true });
+  const transpiler = new Bun.Transpiler({
+    loader: "ts",
+    minifyWhitespace: true,
+    // Without this, Bun puts in its value here, and a condition on it looks like `true`.
+    define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
+  });
   return git("ls-tree", "-r", "--format=%(objectname) %(path)", commit, "--", ...BUILT_FROM)
     .trim()
     .split("\n")
@@ -636,12 +641,18 @@ function codeOf(rootDir: string, commit: string): string {
 
 /** A release needs the code and build that bench/results/summary.json was measured with. */
 export function checkReleaseBenchmarkGate(rootDir: string): { ok: boolean; message: string } {
-  const { commit, commitShort, measuredDate } = readSummary(rootDir).comparison;
+  const { commit, commitShort, measuredDate, runtime } = readSummary(rootDir).comparison;
   const dirtySrc = findDirtySourceFiles(rootDir);
   if (dirtySrc.length > 0) {
     return {
       ok: false,
       message: `uncommitted changes in what the binary is built from:\n  ${dirtySrc.join("\n  ")}`,
+    };
+  }
+  if (runtime !== `Bun ${Bun.version}`) {
+    return {
+      ok: false,
+      message: `measured with ${runtime}, and this is Bun ${Bun.version}: measure again (bench/comparison/README.md)`,
     };
   }
   let measured: string;
