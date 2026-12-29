@@ -325,13 +325,16 @@ test("a release needs the code that was measured", () => {
   const source = join(dir, "src", "index.ts");
   const commitSource = (text: string) => {
     writeFileSync(source, text);
-    git("add", "src");
+    git("add", "src", "scripts");
     git("commit", "-q", "-m", "change");
   };
   const check = () => {
     const run = Bun.spawnSync([process.execPath, join(dir, "bench", "check-benchmarked.ts")]);
     return { exitCode: run.exitCode, output: `${run.stdout}${run.stderr}` };
   };
+  const order = join(dir, "scripts", "swarmail.order");
+  mkdirSync(join(dir, "scripts"));
+  writeFileSync(order, "one\n");
   git("init", "-q");
   commitSource("export const ok = true;\n");
 
@@ -351,7 +354,7 @@ test("a release needs the code that was measured", () => {
   }
   expect(check()).toMatchObject({
     exitCode: 0,
-    output: expect.stringContaining("src/ has the code measured"),
+    output: expect.stringContaining("the code and the build are those measured"),
   });
 
   commitSource("// A comment changes no speed.\nexport const ok = true;\n");
@@ -374,6 +377,13 @@ test("a release needs the code that was measured", () => {
   rmSync(join(dir, "src", "main.ts"));
 
   commitSource("export const ok = false;\n");
+  expect(check()).toMatchObject({
+    exitCode: 1,
+    output: expect.stringContaining("measure again"),
+  });
+
+  writeFileSync(order, "two\n");
+  commitSource("export const ok = true;\n");
   expect(check()).toMatchObject({
     exitCode: 1,
     output: expect.stringContaining("measure again"),

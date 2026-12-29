@@ -88,8 +88,8 @@ in step 1 merges, and so before anything is tagged or published, review the
 public materials against the version being released. This follows the
 house-rules rule "Release batching", which asks for that audit. Land every
 correction first, and note the materials checked and the evidence for their
-claims in the pull request. A release whose code in `src/` differs from the
-measured code needs a new benchmark run, in step 2. Comments do not count, and a
+claims in the pull request. A release whose code, build flags or bytecode
+order differ from the measured ones needs a new benchmark run, in step 2. Comments do not count, and a
 change between releases needs no run.
 
 - Whether what Swarmail says it is still matches what it does. Read the
@@ -110,7 +110,7 @@ change between releases needs no run.
   (included in `bun run check` and CI) verifies the headline and table figures in
   `README.md`, `docs/settings.md` and `docs/benchmarks.md` directly against `bench/results/summary.json`,
   and `bun run check:benchmarked` (run by the Release workflow) also verifies
-  that `src/` has the code that was measured. To measure again, follow
+  that the code and the build are those that were measured. To measure again, follow
   `bench/comparison/README.md`; its `summarize.ts` writes `summary.json`.
 - Graphics in `docs/assets/` (banner, GitHub social preview, benchmark
   charts, demo recording) and their alt text. `docs/assets/README.md` says how

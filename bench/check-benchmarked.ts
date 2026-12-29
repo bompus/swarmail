@@ -1,7 +1,7 @@
 // Release and doc-drift gate:
 // - `bun bench/check-benchmarked.ts --docs-only` verifies headline benchmark figures in README.md, docs/settings.md and docs/benchmarks.md
 //   directly against bench/results/summary.json (wired into `bun run check` and CI).
-// - `bun bench/check-benchmarked.ts` also checks that src/ has the code that was measured (used by release.yml).
+// - `bun bench/check-benchmarked.ts` also checks that the code and the build are those that were measured (used by release.yml).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -84,12 +84,16 @@ const halfUlp = (v: number): number => {
   return 0.5;
 };
 
-/** Return tracked modifications and untracked files under src/. */
+/** Return tracked modifications and untracked files of BUILT_FROM. */
 function findDirtySourceFiles(rootDir: string): string[] {
-  return execFileSync("git", ["status", "--porcelain", "--untracked-files=all", "--", "src"], {
-    encoding: "utf8",
-    cwd: rootDir,
-  })
+  return execFileSync(
+    "git",
+    ["status", "--porcelain", "--untracked-files=all", "--", ...BUILT_FROM],
+    {
+      encoding: "utf8",
+      cwd: rootDir,
+    },
+  )
     .trimEnd()
     .split(/\r?\n/)
     .filter((line) => line.length > 0);
@@ -607,8 +611,11 @@ export function checkDocNumbers(opts: {
   return errors;
 }
 
-/** The code of a git tree without comments and spaces, which change no speed or size. */
-function codeOf(rootDir: string, tree: string): string {
+/** What the binary is built from: the sources, the build flags and the order of the bytecode. */
+const BUILT_FROM = ["src", "scripts/build.ts", "scripts/swarmail.order"];
+
+/** The code of a commit without comments and spaces, which change no speed or size. */
+function codeOf(rootDir: string, commit: string): string {
   const git = (...args: string[]) =>
     execFileSync("git", args, {
       encoding: "utf8",
@@ -616,39 +623,46 @@ function codeOf(rootDir: string, tree: string): string {
       stdio: ["ignore", "pipe", "pipe"],
     });
   const transpiler = new Bun.Transpiler({ loader: "ts", minifyWhitespace: true });
-  return git("ls-tree", "-r", "--format=%(objectname) %(path)", tree)
+  return git("ls-tree", "-r", "--format=%(objectname) %(path)", commit, "--", ...BUILT_FROM)
     .trim()
     .split("\n")
     .map((line) => {
       const [blob = "", file = ""] = line.split(" ");
-      return `${file}\n${transpiler.transformSync(git("cat-file", "blob", blob))}`;
+      const text = git("cat-file", "blob", blob);
+      return `${file}\n${/\.(ts|js)$/.test(file) ? transpiler.transformSync(text) : text}`;
     })
     .join("\n");
 }
 
-/** A release needs the code of src/ that bench/results/summary.json was measured with. */
+/** A release needs the code and build that bench/results/summary.json was measured with. */
 export function checkReleaseBenchmarkGate(rootDir: string): { ok: boolean; message: string } {
   const { commit, commitShort, measuredDate } = readSummary(rootDir).comparison;
   const dirtySrc = findDirtySourceFiles(rootDir);
   if (dirtySrc.length > 0) {
-    return { ok: false, message: `src/ has uncommitted changes:\n  ${dirtySrc.join("\n  ")}` };
+    return {
+      ok: false,
+      message: `uncommitted changes in what the binary is built from:\n  ${dirtySrc.join("\n  ")}`,
+    };
   }
   let measured: string;
   try {
-    measured = codeOf(rootDir, `${commit}:src`);
+    measured = codeOf(rootDir, commit);
   } catch {
     return {
       ok: false,
       message: `git cannot read the measured commit ${commit}; fetch the full history`,
     };
   }
-  if (measured !== codeOf(rootDir, "HEAD:src")) {
+  if (measured !== codeOf(rootDir, "HEAD")) {
     return {
       ok: false,
-      message: `src/ has other code than ${commitShort}, which was measured on ${measuredDate}: measure again (bench/comparison/README.md)`,
+      message: `the code or the build differs from ${commitShort}, which was measured on ${measuredDate}: measure again (bench/comparison/README.md)`,
     };
   }
-  return { ok: true, message: `src/ has the code measured at ${commitShort} on ${measuredDate}` };
+  return {
+    ok: true,
+    message: `the code and the build are those measured at ${commitShort} on ${measuredDate}`,
+  };
 }
 
 function main() {
