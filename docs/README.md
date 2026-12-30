@@ -24,4 +24,5 @@ New to Swarmail? Do these two in order:
 ## Compare and decide
 
 - [Provider coverage](provider-coverage.md): what each agent host can do by itself, and what Swarmail adds.
-- [Benchmarks](benchmarks.md): speed, memory and features beside other mail servers.
+- [Feature comparison](comparison.md): runtime, storage, messages, file reservations and waking beside seven other mail servers.
+- [Benchmarks](benchmarks.md): speed, startup and memory beside five other mail servers.

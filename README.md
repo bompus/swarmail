@@ -17,6 +17,8 @@
 <p align="center">
   <a href="https://docs.bompus.com/swarmail/">Documentation</a>&nbsp;·
   <a href="#install">Install</a>&nbsp;·
+  <a href="docs/benchmarks.md">Benchmarks</a>&nbsp;·
+  <a href="docs/comparison.md">Feature comparison</a>&nbsp;·
   <a href="docs/first-message.md">Send a first message</a>&nbsp;·
   <a href="#evaluate-it-with-your-agent">Check whether it fits your setup</a>&nbsp;·
   <a href="docs/usage.md">Send, read and reserve</a>&nbsp;·
@@ -223,14 +225,14 @@ A dash means no search tool. mcp_agent_mail_rust searched in 7.2 ms in one round
 and 24 ms in the other two. mcp_agent_mail commits each send to a Git archive
 before it returns, and agentbus and Project Relay sync each send to disk, which
 Swarmail does not do by default. These numbers don't compare durability.
-[Benchmarks](docs/benchmarks.md) has the server versions, the method, every round, a
-sixth server and a [feature comparison](docs/benchmarks.md#features) of eight
+[Benchmarks](docs/benchmarks.md) has the server versions, the method, every round and a
+sixth server. [Feature comparison](docs/comparison.md) compares eight
 servers.
 
 ## Documentation
 
 Read it on [docs.bompus.com](https://docs.bompus.com/swarmail/), with search, or here: the [overview](docs/README.md) lists every page: using Swarmail,
-settings, waking other hosts, and comparisons.
+settings, waking other hosts, benchmarks and feature comparison.
 
 ## Development
 
