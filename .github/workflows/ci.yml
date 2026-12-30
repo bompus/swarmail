@@ -37,8 +37,13 @@ jobs:
       - run: BUN_TEST_WORKERS=$(nproc) bun run test
 
   windows:
+    name: windows (${{ matrix.group }}/2)
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +53,7 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - name: Install shellcheck and shfmt
+        if: matrix.group == 1
         shell: pwsh
         run: |
           $bin = Join-Path $env:RUNNER_TEMP 'bin'
@@ -61,13 +67,16 @@ jobs:
           Invoke-WebRequest -Uri https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_windows_amd64.exe -OutFile $shfmt
           if ((Get-FileHash $shfmt -Algorithm SHA256).Hash -ne '78A8D36B2E43FB791F47E34A8185F0252DA0111DBA89F86BC66482D0815859A5') { throw 'shfmt checksum mismatch' }
           Add-Content -Path $env:GITHUB_PATH -Value $bin
-      - run: bun run check
+      - if: matrix.group == 1
+        run: bun run check
       # Windows runners take about 1.7 times as long as Linux, which puts
       # several tests near Bun's 5-second default. Tests that set their own
       # timeout keep it. A hosted runner can also stall: on 2026-11-02 one run
       # took 2.3 times as long overall and tests that normally take
       # milliseconds took 7 to 25 seconds, so the limit leaves room for that.
-      - run: bun test --timeout 60000
+      # Split into two disjoint, balanced shards across isolated Windows
+      # runners while keeping each shard's Bun run serial.
+      - run: bun test --timeout 60000 --shard=${{ matrix.group }}/2 --timings=.github/windows-test-timings.json
 
   macos:
     runs-on: macos-latest

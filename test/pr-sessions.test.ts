@@ -259,49 +259,60 @@ test("a link reports when T3 started watching it, and an ended watch is not watc
   expect(since).toEqual({ ended: null, never: null, watched: "2026-10-06T00:00:00.000Z" });
 });
 test("exact active references are independent of root history and native IDs identify all available roster matches", () => {
-  for (const [driver, host] of [
-    ["codex", "codex"],
+  const drivers = [
+    ["antigravity", "agy"],
     ["claudeAgent", "claude"],
+    ["codex", "codex"],
+    ["constructor", "constructor"],
     ["cursor", "cursor"],
     ["grok", "grok"],
     ["opencode", "opencode"],
-    ["antigravity", "agy"],
-    ["constructor", "constructor"],
-  ]) {
-    const f = fixture();
-    f.add(thread("t", { activeProviderThreadId: "new" }));
+  ] as const;
+  const f = fixture();
+  for (const [driver, host] of drivers) {
+    const t = `t-${driver}`;
+    const oldId = `old-${driver}`;
+    const newId = `new-${driver}`;
+    const childId = `child-${driver}`;
+    f.add(thread(t, { activeProviderThreadId: newId }));
     f.addProvider(
-      provider("old", "t", "OldNative", {
+      provider(oldId, t, `OldNative-${driver}`, {
         driver,
         providerInstanceId: "claude",
-        nativeThreadRef: { driver, nativeId: "OldNative", strength: "strong" },
+        nativeThreadRef: { driver, nativeId: `OldNative-${driver}`, strength: "strong" },
       }),
     );
-    f.addProvider(provider("new", null, "NewNative", { ownerNodeId: "node" }));
-    f.addProvider(provider("child", "t", "ExcludedChild", { ownerNodeId: "other-node" }));
-    f.agent("Retired", `[${host}:OldNative cwd:fixture]`, 3);
-    f.agent("Current", "[t3:t codex:NewNative cwd:fixture]");
-    f.agent("SecondName", "[t3:t codex:NewNative cwd:fixture]");
-    f.agent("WrongT3", "[t3:other codex:NewNative cwd:fixture]");
-    f.agent("WrongCase", "[codex:newnative cwd:fixture]");
-    f.agent("RuntimeIsNotNative", "[codex:runtime-new cwd:fixture]");
-    f.agent("ChildIsNotHistory", "[codex:ExcludedChild cwd:fixture]");
-    f.close();
-    const result = run(f);
-    expect(result.status).toBe(0);
-    const m = result.output.matches[0];
+    f.addProvider(provider(newId, null, `NewNative-${driver}`, { ownerNodeId: "node" }));
+    f.addProvider(provider(childId, t, `ExcludedChild-${driver}`, { ownerNodeId: "other-node" }));
+    f.agent(`Retired-${driver}`, `[${host}:OldNative-${driver} cwd:fixture]`, 3);
+    f.agent(`Current-${driver}`, `[t3:${t} codex:NewNative-${driver} cwd:fixture]`);
+    f.agent(`SecondName-${driver}`, `[t3:${t} codex:NewNative-${driver} cwd:fixture]`);
+    f.agent(`WrongT3-${driver}`, `[t3:other codex:NewNative-${driver} cwd:fixture]`);
+    f.agent(`WrongCase-${driver}`, `[codex:newnative-${driver} cwd:fixture]`);
+    f.agent(`RuntimeIsNotNative-${driver}`, `[codex:runtime-${newId} cwd:fixture]`);
+    f.agent(`ChildIsNotHistory-${driver}`, `[codex:ExcludedChild-${driver} cwd:fixture]`);
+  }
+  f.close();
+  const result = run(f);
+  expect(result.status).toBe(0);
+  expect(result.output.matches).toHaveLength(drivers.length);
+  const byId = Object.fromEntries(result.output.matches.map((m: any) => [m.threadId, m]));
+  for (const [driver] of drivers) {
+    const m = byId[`t-${driver}`];
     expect(m.currentProvider).toMatchObject({
-      providerThreadId: "new",
+      providerThreadId: `new-${driver}`,
       ownerNodeId: "node",
       appThreadId: null,
-      nativeId: "NewNative",
-      providerSessionId: "runtime-new",
+      nativeId: `NewNative-${driver}`,
+      providerSessionId: `runtime-new-${driver}`,
     });
-    expect(m.providerHistory.entries.map((p: any) => p.providerThreadId)).toEqual(["old"]);
+    expect(m.providerHistory.entries.map((p: any) => p.providerThreadId)).toEqual([
+      `old-${driver}`,
+    ]);
     expect(m.swarmail.identities.map((a: any) => a.name)).toEqual([
-      "Current",
-      "Retired",
-      "SecondName",
+      `Current-${driver}`,
+      `Retired-${driver}`,
+      `SecondName-${driver}`,
     ]);
     expect(m.swarmail.identities[1].retiredAt).toBe(3);
   }
