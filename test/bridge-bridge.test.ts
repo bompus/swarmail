@@ -164,17 +164,20 @@ async function fixture(type = "opencode-v2-queue", behavior: Behavior = {}) {
     if (!path) {
       return null;
     }
-    const db = new Database(join(root, path), { readonly: true });
+    let db: Database | undefined;
     try {
+      db = new Database(join(root, path), { readonly: true });
       db.exec("PRAGMA busy_timeout=2000");
       return db.query<Row, []>("SELECT * FROM state").get();
     } catch (error) {
-      if ((error as Error).message.includes("no such table")) {
+      // The bridge may be creating or opening the file at this moment.
+      const { code, message } = error as { code?: string; message: string };
+      if (message.includes("no such table") || code?.startsWith("SQLITE_CANTOPEN")) {
         return null;
       }
       throw error;
     } finally {
-      db.close();
+      db?.close();
     }
   };
   const start = () => {

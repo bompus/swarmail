@@ -373,18 +373,22 @@ linuxTest("shutdown aborts and reaps the owned identity subprocess", async () =>
   const spawn = Bun.spawn;
   let child: ReturnType<typeof Bun.spawn> | undefined;
   const probe = spyOn(Bun, "spawn").mockImplementation(((_command: unknown, options: any) => {
-    child = spawn([process.execPath, "-e", "await new Promise(() => {})"], options);
+    child = spawn([process.execPath, "-e", "setInterval(() => {}, 60_000)"], options);
     queueMicrotask(() => shutdown.abort("private reason"));
     return child;
   }) as typeof Bun.spawn);
   cleanup.push(() => probe.mockRestore());
+  const start = performance.now();
   await expect(
     verifyT3Backend(
       { url: "http://127.0.0.1:12345", baseDir: scratch },
       { signal: shutdown.signal },
     ),
   ).rejects.toThrow("cancelled");
-  expect(await child!.exited).not.toBe(0);
+  await child!.exited;
+  expect(child!.signalCode).toBe("SIGKILL");
+  // Its own time limit would stop it too, after five seconds.
+  expect(performance.now() - start).toBeLessThan(4000);
   expect(() => process.kill(child!.pid, 0)).toThrow();
 });
 
