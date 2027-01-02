@@ -443,7 +443,8 @@ conflicts, so prefer them.
 
 One request takes at most 500 paths, so reserve a pattern such as `src/**` for
 a change that touches more. A conflict names up to 10 holders. Patterns too
-long and too many to compare in one request come back as conflicts.
+long and too many to compare in one request come back as conflicts. A `reason`
+takes at most 4000 characters.
 
 Not every session registers, so an empty roster doesn't prove that a checkout
 or branch is free.

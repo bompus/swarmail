@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import { openDatabase } from "../src/db.ts";
-import { MAX_HOLDERS, MAX_PATHS, MAX_RECIPIENTS, MAX_SEARCH_WORDS } from "../src/limits.ts";
+import {
+  MAX_HOLDERS,
+  MAX_PATHS,
+  MAX_REASON,
+  MAX_RECIPIENTS,
+  MAX_SEARCH_WORDS,
+} from "../src/limits.ts";
 import { ToolError, type Args } from "../src/store.ts";
 import { createTools } from "../src/tools.ts";
 
@@ -110,4 +116,55 @@ test("a search takes up to its limit of words", () => {
     field: "query",
     limit: MAX_SEARCH_WORDS,
   });
+});
+
+test("a reservation takes a reason up to its limit, and a refused one stores nothing", () => {
+  const tools = fixture();
+  const reserve = (reason: string, paths = ["src/a.ts", "src/b.ts"]) =>
+    tools.file_reservation_paths!({ project_key, agent_name: "BlueLake", paths, reason });
+  const start = (agent_name: string, file_reservation_reason: string) =>
+    tools.macro_start_session!({
+      human_key: project_key,
+      program: "codex",
+      model: "test",
+      agent_name,
+      file_reservation_paths: ["src/c.ts"],
+      file_reservation_reason,
+    });
+  const held = () => tools.list_file_reservations!({ project_key });
+  const full = "r".repeat(MAX_REASON);
+
+  const refused = refusal(() => reserve(`${full}r`));
+  expect(refused.type).toBe("INVALID_ARGUMENT");
+  expect(refused.data).toEqual({ field: "reason", limit: MAX_REASON });
+  expect(refusal(() => start("RedStone", `${full}r`)).data).toEqual({
+    field: "file_reservation_reason",
+    limit: MAX_REASON,
+  });
+  expect(held()).toHaveLength(0);
+  expect(refusal(() => tools.whois!({ project_key, agent_name: "RedStone" })).type).toBe(
+    "NOT_FOUND",
+  );
+
+  expect(reserve(full).granted.map((g: Args) => g.reason)).toEqual([full, full]);
+  expect(start("RedStone", full).file_reservations.granted[0].reason).toBe(full);
+});
+
+test("a longer reason that an earlier version stored stays until the reservation gets a new one", () => {
+  const db = openDatabase(":memory:");
+  const tools = createTools(db, { databasePath: ":memory:" }) as Record<string, (a: Args) => any>;
+  tools.register_agent!({ project_key, name: "BlueLake", program: "codex", model: "test" });
+  const reserve = (reason?: string) =>
+    tools.file_reservation_paths!({
+      project_key,
+      agent_name: "BlueLake",
+      paths: ["src/a.ts"],
+      ...(reason === undefined ? {} : { reason }),
+    }).granted[0].reason;
+  reserve("short");
+  const stored = "r".repeat(MAX_REASON + 1);
+  db.run("UPDATE file_reservations SET reason = ?", [stored]);
+  expect(tools.list_file_reservations!({ project_key })[0].reason).toBe(stored);
+  expect(reserve()).toBe(stored);
+  expect(reserve("new")).toBe("new");
 });

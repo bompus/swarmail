@@ -13,7 +13,7 @@ import {
   RESOURCE_SEND_CONSTRAINTS,
 } from "./resource-notice.ts";
 import { isReminder } from "./wake-notices.ts";
-import { atMost, MAX_SEARCH_WORDS } from "./limits.ts";
+import { atMost, MAX_REASON, MAX_SEARCH_WORDS } from "./limits.ts";
 import {
   type Args,
   agentOut,
@@ -52,6 +52,10 @@ const WORKTREE = prop(
 const TASK = prop(
   "string",
   "What you are working on. Keep the leading [host:session ...] tag the register hook gave you.",
+);
+const RESERVATION_REASON = prop(
+  "string",
+  "Shown to agents whose reservation conflicts, at most 4000 characters.",
 );
 const IDEMPOTENCY_KEY = prop(
   "string",
@@ -259,7 +263,7 @@ export const TOOLS: Tool[] = [
       file_reservation_paths: strings(
         "Repository-relative paths or globs to reserve, at most 500.",
       ),
-      file_reservation_reason: prop("string", "Shown to agents whose reservation conflicts."),
+      file_reservation_reason: RESERVATION_REASON,
       file_reservation_ttl_seconds: prop(
         "integer",
         "Seconds, default 3600, at most 2592000 (30 days).",
@@ -275,6 +279,12 @@ export const TOOLS: Tool[] = [
         a.file_reservation_ttl_seconds,
         "file_reservation_ttl_seconds",
         3600,
+      );
+      atMost(
+        (a.file_reservation_reason ?? "").length,
+        MAX_REASON,
+        "file_reservation_reason",
+        "characters",
       );
       const p = s.ensureProject(a.human_key);
       const who = s.register(p, { ...a, name: a.agent_name });
@@ -804,11 +814,12 @@ export const TOOLS: Tool[] = [
         "boolean",
         "Default true. Shared reservations conflict only with exclusive ones.",
       ),
-      reason: prop("string", "Shown to agents whose reservation conflicts."),
+      reason: RESERVATION_REASON,
       idempotency_key: IDEMPOTENCY_KEY,
     },
     required: ["project_key", "agent_name", "paths"],
     run: (s, a) => {
+      atMost((a.reason ?? "").length, MAX_REASON, "reason", "characters");
       const p = s.project(a.project_key),
         who = s.acting(p, a.agent_name);
       return s.idempotent("file_reservation_paths", who.id, a, () => s.reserve(p, who, a));

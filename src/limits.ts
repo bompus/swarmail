@@ -12,6 +12,9 @@ export const MAX_RECIPIENTS = 100;
 /** Most words one search takes. */
 export const MAX_SEARCH_WORDS = 200;
 
+/** Most characters the reason of a reservation takes, counted like those of a path. */
+export const MAX_REASON = 4000;
+
 /** Refuses more than `max` of what `field` names, and says how many the request has. */
 export function atMost(count: number, max: number, field: string, what: string): void {
   if (count > max) {
