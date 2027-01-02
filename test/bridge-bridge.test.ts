@@ -1,5 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import { createServer as createTcpServer, type AddressInfo, type Socket } from "node:net";
@@ -521,6 +529,19 @@ test("two bridges in one process cannot own the same mailbox session", async () 
   other.close();
   first.close();
   open().close(); // Closing the owner's connection releases the lock.
+
+  // A lock that fails for another reason names that reason, not a second bridge.
+  const lock = wakeStatePath("http://127.0.0.1:1", "same-thread").replace(
+    /\.sqlite$/,
+    ".lock.sqlite",
+  );
+  writeFileSync(lock, "damaged ".repeat(100));
+  expect(open).toThrow(/cannot be locked \(SQLITE_NOTADB\)/);
+  rmSync(lock);
+  mkdirSync(lock);
+  expect(open).toThrow(/cannot be locked \(SQLITE_CANTOPEN/);
+  rmSync(lock, { recursive: true });
+  open().close();
 });
 
 // Saved state compares these strings; a changed binding would refuse every existing journal.

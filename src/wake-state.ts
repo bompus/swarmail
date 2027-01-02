@@ -62,6 +62,26 @@ const wakeStateRoot = (namespace: string) =>
 const wakeStateKey = (swarmailUrl: string, id: string) =>
   createHash("sha256").update(`${swarmailUrl}\n${id}`).digest("hex");
 
+/** The lock file at `path`, held until it is closed. */
+function ownedLock(path: string): Database {
+  let lock: Database | undefined;
+  try {
+    lock = new Database(path, { create: true });
+    chmodSync(path, 0o600);
+    // Brief first-use SQLite contention must settle so simultaneous starters do not both lose.
+    lock.exec("PRAGMA busy_timeout=250; BEGIN EXCLUSIVE");
+    return lock;
+  } catch (error) {
+    lock?.close();
+    const { code = "unknown error" } = error as { code?: string };
+    throw new BridgeError(
+      code.startsWith("SQLITE_BUSY")
+        ? "another wake bridge owns this mailbox session"
+        : `the saved state of this mailbox session cannot be locked (${code})`,
+    );
+  }
+}
+
 export function openWakeState(
   swarmailUrl: string,
   id: string,
@@ -72,16 +92,7 @@ export function openWakeState(
   mkdirSync(root, { recursive: true, mode: 0o700 });
   chmodSync(root, 0o700);
   const key = wakeStateKey(swarmailUrl, id);
-  const lockPath = join(root, `${key}.lock.sqlite`);
-  const lock = new Database(lockPath, { create: true });
-  chmodSync(lockPath, 0o600);
-  try {
-    // Brief first-use SQLite contention must settle so simultaneous starters do not both lose.
-    lock.exec("PRAGMA busy_timeout=250; BEGIN EXCLUSIVE");
-  } catch {
-    lock.close();
-    throw new BridgeError("another wake bridge owns this mailbox session");
-  }
+  const lock = ownedLock(join(root, `${key}.lock.sqlite`));
   let db: Database | undefined;
   try {
     const path = join(root, `${key}.sqlite`);
