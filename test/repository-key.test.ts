@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { projectFor, repositoryKey, repositoryName } from "../src/checkout.ts";
 import { openDatabase } from "../src/db.ts";
+import { branch } from "../src/location.ts";
 import { pruneGoneProjects } from "../src/server.ts";
 import type { Args } from "../src/store.ts";
 import { createTools } from "../src/tools.ts";
@@ -328,3 +329,30 @@ test("a name whose project a checkout adopted still gets its own project after t
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test.skipIf(process.platform === "win32")(
+  "a checkout whose HEAD or .git is no small ordinary file has no known branch",
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "repo-key-"));
+    try {
+      const clone = repo(dir, "clone");
+      const head = join(clone, ".git", "HEAD");
+      writeFileSync(head, "ref: refs/heads/topic\n");
+      expect(branch(clone)).toBe("topic");
+      const linked = join(dir, "linked");
+      mkdirSync(linked);
+      writeFileSync(join(linked, ".git"), `gitdir: ${join(clone, ".git")}\n`);
+      expect(branch(linked)).toBe("topic");
+      writeFileSync(head, "ref: refs/heads/" + "a".repeat(100_000));
+      expect(branch(clone)).toBeNull();
+      for (const file of [head, join(linked, ".git")]) {
+        rmSync(file);
+        Bun.spawnSync(["mkfifo", file]);
+      }
+      expect(branch(clone)).toBeNull();
+      expect(branch(linked)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);

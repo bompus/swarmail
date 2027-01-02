@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
+import { gitDir, pointer } from "./git-dir.ts";
 import { homeDir, tildePath, t3Home } from "./paths.ts";
 import { t3StatePath, t3Threads } from "./t3-state.ts";
 import { nativeTitles, type NativeSession } from "./native-titles.ts";
@@ -14,18 +14,7 @@ export interface Location {
 /** HEAD is a ref on a branch and a commit when detached; a removed checkout has no current branch. */
 export function branch(worktree: string): string | null {
   try {
-    const dotgit = join(worktree, ".git");
-    let gitdir = dotgit;
-    try {
-      const file = readFileSync(dotgit, "utf8").trim();
-      if (!file.startsWith("gitdir: ")) {
-        return null;
-      }
-      gitdir = resolve(worktree, file.slice(8));
-    } catch {
-      // The primary checkout has a .git directory.
-    }
-    const head = readFileSync(join(gitdir, "HEAD"), "utf8").trim();
+    const head = pointer(join(gitDir(worktree), "HEAD"));
     return head.startsWith("ref: refs/heads/") ? head.slice(16) : null;
   } catch {
     return null;
