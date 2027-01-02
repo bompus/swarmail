@@ -2,7 +2,7 @@
 
 Notable changes to Swarmail. Versions follow [semantic versioning](https://semver.org).
 
-## 0.12.1 - 2027-01-01
+## 0.12.1 - 2027-01-02
 
 ### Added
 
