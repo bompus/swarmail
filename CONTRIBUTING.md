@@ -153,7 +153,7 @@ adds something users do adds a row.
    workflow again for the same tag: on GitHub, Actions, Release, Run workflow,
    branch `main`, tag `vX.Y.Z`. Do not use "Re-run failed jobs": that runs the
    workflow file from the tag's commit, which has none of the fix. The new run
-   skips an npm version npm already has and waits about 5 minutes for npm to
+   skips an npm version npm already has and waits about 15 minutes for npm to
    show it before the registry step. The MCP registry and GitHub refuse a
    version they already have, so a run that stopped after one of them
    published finishes the rest by hand: `mcp-publisher login github` then

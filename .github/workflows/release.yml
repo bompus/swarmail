@@ -88,7 +88,7 @@ jobs:
   publish:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # npm may need 15 of them to show the version
     permissions:
       contents: write # create the GitHub release
       id-token: write # npm trusted publishing, npm provenance and the MCP registry login
@@ -146,8 +146,8 @@ jobs:
           name="$(jq -r .name package.json)"
           version="$(jq -r .version package.json)"
           # npm publish can return before the version is readable, and the MCP registry reads it from npm when it
-          # validates the entry. Allow about 5 minutes, the limit codegraph's release workflow has proven.
-          deadline=$((SECONDS + 300))
+          # validates the entry. Allow about 15 minutes: version 0.12.1 took about 7.
+          deadline=$((SECONDS + 900))
           while :; do
             if timeout 30 npm view "$name@$version" version >/dev/null 2>&1; then
               echo "verified $name@$version"
