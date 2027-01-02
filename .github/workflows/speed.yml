@@ -6,6 +6,7 @@ on:
     paths:
       - "src/**"
       - "scripts/count*"
+      - "scripts/lib/instructions.ts"
       - "tsconfig.json"
       - ".github/workflows/speed.yml"
   workflow_dispatch:
