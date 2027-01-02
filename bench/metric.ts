@@ -210,10 +210,15 @@ async function callsOfOneServer(): Promise<Samples> {
   const server = await startServer();
   try {
     await fill();
+    // The mailbox that gets the new mail of every turn is not one that a case reads: reading it would take longer in
+    // each round.
+    const [RECEIVER = "", VISITOR = ""] = AGENTS.slice(3);
+    await tool("fetch_inbox", { agent_name: VISITOR, limit: 100 });
+    await send([VISITOR]);
     let id = 0;
     let key = 0;
     const sendOne = (more?: object) => async () => {
-      id = await send([READER], more);
+      id = await send([RECEIVER], more);
     };
     const mine = { agent_name: SENDER };
     const paths = ["docs/a.md", "docs/b/*.md"];
@@ -231,29 +236,31 @@ async function callsOfOneServer(): Promise<Samples> {
         "reply to a message": {
           before: sendOne(),
           run: () =>
-            tool("reply_message", { sender_name: READER, message_id: id, body_md: "It is done." }),
+            tool("reply_message", {
+              sender_name: RECEIVER,
+              message_id: id,
+              body_md: "It is done.",
+            }),
         },
         "read an inbox": {
           run: () => tool("fetch_inbox", { agent_name: READER, limit: 20, mark_read: false }),
         },
         "read new mail of a session": {
-          before: sendOne(),
           run: () =>
             tool("fetch_session_inbox", {
               project_key: undefined,
               host: "claude",
-              session_id: sessionOf(READER),
+              session_id: sessionOf(VISITOR),
+              mark_read: false,
             }),
-          // The cases before this one leave mail too.
-          after: () => tool("fetch_inbox", { agent_name: READER, unread_only: true, limit: 50 }),
         },
         "mark a message as read": {
           before: sendOne(),
-          run: () => tool("mark_message_read", { agent_name: READER, message_id: id }),
+          run: () => tool("mark_message_read", { agent_name: RECEIVER, message_id: id }),
         },
         "acknowledge a message": {
           before: sendOne({ ack_required: true }),
-          run: () => tool("acknowledge_message", { agent_name: READER, message_id: id }),
+          run: () => tool("acknowledge_message", { agent_name: RECEIVER, message_id: id }),
         },
         "withdraw a message": {
           before: sendOne(),
@@ -319,7 +326,7 @@ async function callsOfOneServer(): Promise<Samples> {
         "send 25 messages of 200 kB": {
           run: async () => {
             for (let count = 0; count < 25; count++) {
-              await send([READER], { body_md });
+              await send([RECEIVER], { body_md });
             }
           },
         },
