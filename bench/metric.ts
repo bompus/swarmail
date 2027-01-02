@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -21,7 +22,8 @@ type Values = Record<string, number>;
 const [given = "", group = ""] = process.argv.slice(2);
 const checkout = resolve(given);
 const binary = join(checkout, BINARY);
-const work = mkdtempSync(join(tmpdir(), "swarmail-metric-"));
+// The path that git reports, where the temporary folder is a link.
+const work = realpathSync.native(mkdtempSync(join(tmpdir(), "swarmail-metric-")));
 const PROJECT = join(work, "project");
 const DATABASE = join(work, "mail.sqlite3");
 /** 40 agents: the adjectives and nouns are those the server accepts. */
@@ -91,13 +93,15 @@ const tool = async (name: string, args: object): Promise<any> => {
 /** Starts the server and waits until it answers. */
 async function startServer(): Promise<Bun.Subprocess> {
   const server = Bun.spawn([binary, "serve"], { env, stdout: "ignore", stderr: "inherit" });
+  const latest = performance.now() + 30_000;
   for (;;) {
     try {
-      const response = await fetch(`${base}/healthz`);
+      const response = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(30_000) });
       await response.body?.cancel();
       return server;
     } catch (error) {
-      if (server.exitCode !== null) {
+      if (server.exitCode !== null || performance.now() > latest) {
+        await stopServer(server);
         throw error;
       }
       await Bun.sleep(1);
@@ -230,6 +234,7 @@ async function commands(): Promise<Values> {
     writeFileSync(join(PROJECT, taken), "");
     await command(["git", "add", taken]);
     const refusal = await command([binary, "guard", "pre-commit"], "", as).catch(String);
+    expect(refusal, "ended with 1");
     expect(refusal, taken);
     await command(["git", "rm", "--quiet", "--cached", taken]);
     const values = await times(
@@ -239,10 +244,12 @@ async function commands(): Promise<Values> {
             expect(await command([binary, "inbox", "--peek", "--all"], "", as), "Message "),
         },
         "swarmail send": {
-          run: () => command([binary, "send", SENDER, "Subject", "Text"], "", as),
+          run: async () =>
+            expect(await command([binary, "send", SENDER, "Subject", "Text"], "", as), SENDER),
         },
         "swarmail search": {
-          run: async () => expect(await command([binary, "search", "heron"], "", as), "heron"),
+          run: async () =>
+            expect(await command([binary, "search", "heron"], "", as), ">>>heron<<<"),
         },
         "commit guard": { run: () => command([binary, "guard", "pre-commit"], "", as) },
         "hook that reports new mail": {
@@ -285,7 +292,7 @@ async function commands(): Promise<Values> {
     await hook.exited;
 
     await stopServer(server);
-    let memory = 0;
+    const memory: number[] = [];
     const started = await times(
       {
         "start the server": {
@@ -296,7 +303,7 @@ async function commands(): Promise<Values> {
             if (server.killed) {
               return; // it did not start
             }
-            memory = peakMemory(server.pid);
+            memory.push(peakMemory(server.pid));
             await stopServer(server);
           },
         },
@@ -307,7 +314,7 @@ async function commands(): Promise<Values> {
       ...values,
       ...started,
       "waiting wake hook": [waiting],
-      "server after its start": [memory],
+      "server after its start": memory,
     });
   } finally {
     await stopServer(server);
@@ -316,17 +323,14 @@ async function commands(): Promise<Values> {
 
 async function sizes(): Promise<Values> {
   const relay = join(checkout, "packages/mcp-relay");
-  const archive = join(work, "relay.tgz");
-  const packed = Bun.spawnSync(["bun", "pm", "pack", "--quiet", "--filename", archive], {
-    cwd: relay,
-    stderr: "inherit",
-  });
+  // npm also packs it for the release.
+  const packed = Bun.spawnSync(["npm", "pack", "--dry-run", "--json"], { cwd: relay });
   if (!packed.success) {
-    throw new Error("The npm package could not be packed.");
+    throw new Error(`The npm package could not be packed: ${packed.stderr}`);
   }
   return {
     program: statSync(binary).size / 1e6,
-    "npm relay package": statSync(archive).size / 1e3,
+    "npm relay package": JSON.parse(packed.stdout.toString())[0].size / 1e3,
   };
 }
 
