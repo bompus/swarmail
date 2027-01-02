@@ -43,8 +43,13 @@ test.skipIf(process.platform !== "linux")(
         fetch: () => new Response("other address"),
       });
       try {
+        // With the pid, because another program can have the same port on 127.0.0.1.
         await expect(
-          verifyT3Backend({ ...config, url: `http://127.0.0.1:${otherAddress.port}` }),
+          verifyT3Backend({
+            ...config,
+            url: `http://127.0.0.1:${otherAddress.port}`,
+            pid: process.pid,
+          }),
         ).rejects.toThrow("unavailable; retrying");
       } finally {
         await otherAddress.stop(true);
