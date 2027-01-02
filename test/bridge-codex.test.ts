@@ -34,7 +34,9 @@ async function until(fn: () => boolean) {
     await Bun.sleep(20);
   }
 }
-function fixture() {
+// For a test that needs the first bridge to still be running, however slowly the runner starts the next process.
+const HELD_MS = 60_000;
+function fixture(timeoutMs = 1000) {
   const dir = mkdtempSync(join(root, "case-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   // Parsed JSON-RPC frames the stand-in app server saw.
@@ -223,7 +225,7 @@ function fixture() {
       id: "native-codex",
       socket: socketPath,
       cwd: dir,
-      timeoutMs: 1000,
+      timeoutMs,
     },
   };
   const path = join(dir, "config.json");
@@ -328,7 +330,7 @@ test("lost steering reply never resends across restarts; paginated history recov
 });
 
 test("process death preserves attempted state; exact paginated user-message history recovers without resend", async () => {
-  const f = fixture();
+  const f = fixture(HELD_MS);
   f.behavior.hold = true;
   const first = f.start();
   await until(() => f.adds().length === 1);
@@ -410,7 +412,7 @@ test("mismatched admission and SIGTERM retain mail; cyclic recovery cursors are 
   const cycle = f.start();
   expect(await cycle.exited).toBe(1);
   expect(f.adds()).toHaveLength(1);
-  const g = fixture();
+  const g = fixture(HELD_MS);
   g.behavior.hold = true;
   const run = g.start();
   await until(() => g.adds().length === 1);
@@ -535,7 +537,7 @@ for (const order of [
   [1, 0],
 ]) {
   test(`simultaneous first starters released ${order.join(",")} have only one sender`, async () => {
-    const f = fixture();
+    const f = fixture(HELD_MS);
     f.behavior.hold = true;
     const children = [f.start("startup"), f.start("startup")];
     await Promise.all(children.map((child) => atBarrier(child, "startup")));

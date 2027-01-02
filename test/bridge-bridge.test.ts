@@ -264,16 +264,17 @@ test("restart retries the saved request after uncertain admission and preserves 
   expect(await new Response(competing.stderr).text()).toContain("another wake bridge owns");
   first.kill("SIGKILL");
   await first.exited;
+  // The first bridge retries the refused request after 1 s, so a slow runner can see it more than once.
+  const sent = f.received.length;
   await f.send();
   writeFileSync(f.auth, "Bearer rotated-test-token");
   f.allow();
   const resumed = f.start();
   await until(
-    () => f.received.length >= 2 && f.state()?.pending === null && f.state()?.acknowledged >= 1,
+    () => f.received.length > sent && f.state()?.pending === null && f.state()?.acknowledged >= 1,
   );
-  expect(f.received[1]).toEqual(original);
-  expect(f.received).toHaveLength(2);
-  expect(f.received[1].text).toContain("swarmail inbox --session");
+  expect(f.received).toEqual(Array(sent + 1).fill(original));
+  expect(original.text).toContain("swarmail inbox --session");
   expect(
     f.mail.db
       .query<Row, []>("SELECT count(*) AS n FROM message_recipients WHERE read_ts IS NULL")
@@ -293,7 +294,7 @@ test("restart retries the saved request after uncertain admission and preserves 
   );
   restarted.kill();
   await restarted.exited;
-  expect(f.received).toHaveLength(2);
+  expect(f.received).toHaveLength(sent + 1);
 }, 15000);
 
 test("mismatched admission keeps mail pending and never prints credentials or provider response", async () => {

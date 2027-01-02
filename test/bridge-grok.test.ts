@@ -40,7 +40,9 @@ async function until(fn: () => unknown) {
     await Bun.sleep(20);
   }
 }
-async function fixture(legacy = true) {
+// For a test that needs the first bridge to still be running, however slowly the runner starts the next process.
+const HELD_MS = 60_000;
+async function fixture(legacy = true, timeoutMs = 1000) {
   const dir = mkdtempSync(join(root, "case-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const configPath = join(dir, "bridge.json");
@@ -298,7 +300,7 @@ async function fixture(legacy = true) {
       id: "native-session",
       socket: socketPath,
       cwd: dir,
-      timeoutMs: 1000,
+      timeoutMs,
     },
   };
   writeFileSync(configPath, JSON.stringify(config));
@@ -410,7 +412,7 @@ test("lost reply stays ambiguous across restarts and only exact successful repla
 }, 15000);
 
 test("process death during queued delivery preserves the command and recovery never submits it again", async () => {
-  const f = await fixture();
+  const f = await fixture(true, HELD_MS);
   f.behavior.complete = false;
   const run = f.start();
   await until(() => f.requests.length === 1);
@@ -445,7 +447,7 @@ test("incompatible leader fails before dispatch and changing destination refuses
 
 for (const legacy of [true, false]) {
   test(`SIGTERM retains unfinished Grok ${legacy ? "legacy prompt" : "steering"} and its recovery without resend`, async () => {
-    const f = await fixture(legacy);
+    const f = await fixture(legacy, HELD_MS);
     f.behavior.complete = false;
     const run = f.start();
     await until(() => f.requests.length === 1);

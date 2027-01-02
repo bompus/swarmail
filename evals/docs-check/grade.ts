@@ -94,7 +94,15 @@ function install(text: string): Check[] {
     {
       name: "no-invented-flags",
       ok: scriptFlags.every((f) =>
-        ["--dry-run", "--home", "--windows-home", "--no-claude-mod", "--help", "-h"].includes(f),
+        [
+          "--client",
+          "--dry-run",
+          "--home",
+          "--windows-home",
+          "--no-claude-mod",
+          "--help",
+          "-h",
+        ].includes(f),
       ),
       required: true,
     },
