@@ -220,12 +220,11 @@ The driver reads RSS and CPU ticks for the server's whole process tree from
 
 ## Setup
 
-Linux on an Intel Core Ultra 7 270K Plus (24 CPUs) with memory at 5600 MT/s, and
-Bun 1.5.0. One
-server ran at a time, under a 6 GiB memory cap that also covered the driver. The
-server and the driver were pinned to the eight fast cores, and the oha processes
-to the other sixteen. The six servers alternated across three rounds, with the
-order reversed in the second.
+Linux on an Intel Core Ultra 7 270K Plus (24 CPUs) and Bun 1.5.0. Its memory runs
+at 5600 MT/s. One server ran at a time, under a 6 GiB memory cap that also
+covered the driver. The server and the driver were pinned to the eight fast
+cores, and the oha processes to the other sixteen. The six servers alternated
+across three rounds, with the order reversed in the second.
 
 Other work ran on the machine, so every round was checked against limits fixed
 before the run. A round was thrown away and repeated when other processes used
