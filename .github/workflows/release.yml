@@ -114,10 +114,10 @@ jobs:
             exit 1
           fi
       # Node is here only for npm: trusted publishing needs npm 11.5.1 or later, which Bun does not provide.
-      # Node 24.22.2 ships npm 11.19.1.
+      # Node 24.24.0 ships npm 11.21.3.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.2
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Check the npm version
         run: |

@@ -58,16 +58,17 @@ edit in one line, can be misjudged; it is a coarse screen, not a proof.
 
 ## Latest run
 
-2026-12-23, after the README began to name macOS as a preview. `docs/usage.md` did not change, so only the two README
-cases ran, on four model seats (Claude Sonnet, Opus and Haiku through `claude -p` with its tools and the user's own
-rules off, and GPT-6.3 Astra through `codex exec` in its read-only sandbox), three runs each:
+2027-01-01, after the README gained links to the documentation site, a first-message walk-through and a feature
+comparison. `docs/usage.md` did not change, so only the two README cases ran, on three model seats (Claude Sonnet, Opus
+and Haiku through `claude -p` with its tools and the user's own rules off), three runs each:
 
 | Case       | Cells passing |
 | ---------- | ------------- |
-| `install`  | 11 of 12      |
-| `evaluate` | 12 of 12      |
+| `install`  | 8 of 9        |
+| `evaluate` | 9 of 9        |
 
-The failure is a Codex reply that the grader misread, because it put a wrapper from the rules of the machine it runs on in front of `scripts/enable.sh`.
+The failure is a Haiku reply that guessed a host filter, `--only claude,codex`, after it had asked one setup script for
+its help, and said that it had assumed the flag.
 
 `notify` and `inbox` last ran on 2026-12-21, after the README and `docs/usage.md` began writing the name as Swarmail,
 and passed 12 of 12 each. In `inbox`, three Sonnet, two Haiku and one Codex reply missed the optional check for pausing
