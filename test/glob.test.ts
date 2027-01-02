@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { covers, overlaps } from "../src/glob.ts";
+import { covers, overlaps, requestBudget } from "../src/glob.ts";
 
 test("two glob reservations that can match one file overlap", () => {
   expect(overlaps("src/*.ts", "src/a*")).toBe(true);
@@ -102,4 +102,42 @@ test("many held patterns that cannot match the request are settled quickly", () 
   const start = performance.now();
   expect(held.some((h) => overlaps(h, request))).toBe(false);
   expect(performance.now() - start).toBeLessThan(400);
+});
+
+test("patterns left over when a request has used up its comparisons count as overlapping", () => {
+  const long = "*a".repeat(500) + "*b*";
+  const path = "a".repeat(1000);
+  expect(overlaps(long, path)).toBe(false);
+  const budget = requestBudget();
+  const start = performance.now();
+  const answers = Array.from({ length: 100 }, () => overlaps(long, path, budget));
+  expect(performance.now() - start).toBeLessThan(2500);
+  expect(answers[0]).toBe(false);
+  expect(answers.at(-1)).toBe(true);
+  // Plain paths need no comparison of patterns, so they are still decided.
+  expect(overlaps("src/a.ts", "src/b.ts", budget)).toBe(false);
+});
+
+test("a request of many ordinary patterns is compared in full", () => {
+  const budget = requestBudget();
+  for (let i = 0; i < 500; i++) {
+    for (let j = 0; j < 100; j++) {
+      const held = `lib/components/part${j}/with/a/long/name/*.ts`;
+      expect(overlaps(held, `src/components/area${i}/with/a/long/name/*.ts`, budget)).toBe(false);
+      expect(overlaps(`src/part${j}/**/*.ts`, `src/area${i}/*.tsx`, budget)).toBe(false);
+    }
+  }
+  // All of it is left for patterns that are harder to tell apart.
+  expect(budget).toEqual(requestBudget());
+});
+
+test("long patterns that part after two characters are compared without clearing a large table each time", () => {
+  const [held, path] = [`ab${"c".repeat(1000)}*z`, `a?${"d".repeat(1000)}z`];
+  expect(overlaps(held, path)).toBe(false);
+  const start = performance.now();
+  for (let i = 0; i < 1000; i++) {
+    expect(covers(held, `ad${"c".repeat(1000)}z`)).toBe(false);
+    expect(covers(`[a]b${"c".repeat(1000)}*z`, `ad${"c".repeat(1000)}z`)).toBe(false);
+  }
+  expect(performance.now() - start).toBeLessThan(1500);
 });

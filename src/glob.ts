@@ -102,59 +102,117 @@ const share = (a: Step & { star: false }, b: Step & { star: false }) =>
       ? a.has(b.only)
       : [...a.hints, ...b.hints, OTHER].some((c) => a.has(c) && b.has(c));
 
+/** How much work one request may still spend on comparing patterns, in looks at one character of a pattern. */
+export interface Budget {
+  left: number;
+}
+
+/**
+ * Enough for about 30,000 pairs of patterns of 40 characters that start and end alike, and for any number of pairs that
+ * `apart` settles. The costliest patterns use it up in about a second.
+ */
+export const requestBudget = (): Budget => ({ left: 20_000_000 });
+
+/** Which states a walk has visited, as large as the largest walk so far needed; all zero between walks. */
+let visited = new Uint8Array(1 << 16);
+
+/** What `share` costs: one look at each character a set spells out, or every pair of them for two sets. */
+const shareCost = (a: Step & { star: false }, b: Step & { star: false }) => {
+  const hints = a.hints.length + b.hints.length;
+  return a.only !== undefined || b.only !== undefined ? hints : (hints * hints) / 4;
+};
+
 /**
  * Whether some string matches both patterns: a walk over states, at most one visit per state, so its cost is
  * the product of the two lengths. A state is a position in each pattern plus, for each, whether a star that
- * stands for a directory segment has taken a character, which ends its choice to match no directories.
+ * stands for a directory segment has taken a character, which ends its choice to match no directories. Once `budget`
+ * is used up, the answer is yes: a conflict that may not exist is safer than one nobody hears about.
  */
-const intersect = (a: string, b: string): boolean => {
+const intersect = (a: string, b: string, budget?: Budget): boolean => {
+  if (budget && (budget.left -= 2 * (a.length + b.length)) < 0) {
+    return true;
+  }
   const x = steps(a);
   const y = steps(b);
   // Both ends that no star can stretch must agree, which settles most unrelated pairs without the walk.
   for (const end of [0, -1]) {
     const p = x.at(end);
     const q = y.at(end);
-    if (p && q && !p.star && !q.star && !share(p, q)) {
-      return false;
+    if (p && q && !p.star && !q.star) {
+      if (budget) {
+        budget.left -= shareCost(p, q);
+      }
+      if (!share(p, q)) {
+        return false;
+      }
     }
   }
-  const seen = new Set<number>();
-  const todo: [number, number, boolean, boolean][] = [[0, 0, false, false]];
-  while (todo.length) {
-    const [i, j, ateX, ateY] = todo.pop()!;
-    const key = ((i * (y.length + 1) + j) * 2 + +ateX) * 2 + +ateY;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    if (i === x.length && j === y.length) {
-      return true;
-    }
-    const p = x[i];
-    const q = y[j];
-    if (p?.star) {
-      todo.push([i + 1, j, false, ateY]);
-      if (p.dirs && !ateX) {
-        todo.push([i + 2, j, false, ateY]);
-      }
-      if (q && !q.star) {
-        todo.push([i, j + 1, true, false]);
-      }
-    }
-    if (q?.star) {
-      todo.push([i, j + 1, ateX, false]);
-      if (q.dirs && !ateY) {
-        todo.push([i, j + 2, ateX, false]);
-      }
-      if (p && !p.star) {
-        todo.push([i + 1, j, false, true]);
-      }
-    }
-    if (p && q && !p.star && !q.star && share(p, q)) {
-      todo.push([i + 1, j + 1, false, false]);
-    }
+  const width = y.length + 1;
+  const states = (x.length + 1) * width * 4;
+  if (states > visited.length) {
+    visited = new Uint8Array(states);
   }
-  return false;
+  const seen = visited;
+  const marked: number[] = [];
+  const todo: number[] = [];
+  const visit = (i: number, j: number, ateX: boolean, ateY: boolean) => {
+    const state = (i * width + j) * 4 + (ateX ? 2 : 0) + (ateY ? 1 : 0);
+    if (!seen[state]) {
+      seen[state] = 1;
+      marked.push(state);
+      todo.push(state);
+    }
+  };
+  const walk = (): boolean => {
+    visit(0, 0, false, false);
+    while (todo.length) {
+      if (budget && --budget.left < 0) {
+        return true;
+      }
+      const state = todo.pop()!;
+      const ateX = (state & 2) !== 0;
+      const ateY = (state & 1) !== 0;
+      const j = (state >> 2) % width;
+      const i = ((state >> 2) - j) / width;
+      if (i === x.length && j === y.length) {
+        return true;
+      }
+      const p = x[i];
+      const q = y[j];
+      if (p?.star) {
+        visit(i + 1, j, false, ateY);
+        if (p.dirs && !ateX) {
+          visit(i + 2, j, false, ateY);
+        }
+        if (q && !q.star) {
+          visit(i, j + 1, true, false);
+        }
+      }
+      if (q?.star) {
+        visit(i, j + 1, ateX, false);
+        if (q.dirs && !ateY) {
+          visit(i, j + 2, ateX, false);
+        }
+        if (p && !p.star) {
+          visit(i + 1, j, false, true);
+        }
+      }
+      if (p && q && !p.star && !q.star) {
+        if (budget) {
+          budget.left -= shareCost(p, q);
+        }
+        if (share(p, q)) {
+          visit(i + 1, j + 1, false, false);
+        }
+      }
+    }
+    return false;
+  };
+  const found = walk();
+  for (const state of marked) {
+    seen[state] = 0;
+  }
+  return found;
 };
 
 /**
@@ -166,6 +224,9 @@ const under = (dir: string, path: string) => path.startsWith(trimTrailing(dir) +
 /** `path` written as a pattern that matches only itself: each of `*`, `?`, `[` and `]` becomes a one-character set. */
 const literally = (path: string) => path.replace(/[*?[\]]/g, (c) => `[${c}]`);
 
+/** Whether a path holds a character that can match another one. */
+const PATTERN = /[*?[]/;
+
 /** The longest reservation path accepted; the cost of comparing two patterns grows with the product of their lengths. */
 export const MAX_PATH = 1024;
 
@@ -173,20 +234,33 @@ export const MAX_PATH = 1024;
 export const unreservable = (path: string) => path.trim() === "" || path.length > MAX_PATH;
 
 /**
+ * Whether the first or the last characters of two patterns are plain and differ. Most unrelated patterns do, and this
+ * takes far less than reading them. It also holds when either one is taken as the path it spells.
+ */
+const apart = (a: string, b: string): boolean =>
+  a !== "" &&
+  b !== "" &&
+  ((a[0] !== b[0] && !PATTERN.test(a[0]! + b[0]!)) ||
+    (a.at(-1) !== b.at(-1) && !/[*?[\]]/.test(a.at(-1)! + b.at(-1)!)));
+
+/**
  * Whether two reservations can name the same file. Each is a pattern, and also the one file or directory it
  * spells, so `app/*slug*` and `app/[slug]` conflict. A reservation also covers everything under it as a
  * directory, so `docs` and `docs/` both cover `docs/guide.md`. An empty pattern names nothing, so it overlaps
  * only another empty one.
  */
-export const overlaps = (a: string, b: string) =>
+export const overlaps = (a: string, b: string, budget?: Budget) =>
   a === "" || b === ""
     ? a === b
     : a === b ||
-      intersect(a, b) ||
-      (literally(b) !== b && intersect(a, literally(b))) ||
-      (literally(a) !== a && intersect(literally(a), b)) ||
       under(a, b) ||
-      under(b, a);
+      under(b, a) ||
+      // Two plain paths match only each other.
+      ((PATTERN.test(a) || PATTERN.test(b)) &&
+        !apart(a, b) &&
+        (intersect(a, b, budget) ||
+          (literally(b) !== b && intersect(a, literally(b), budget)) ||
+          (literally(a) !== a && intersect(literally(a), b, budget))));
 
 /**
  * Whether `reservation` covers `path`, a file a commit changed: unlike `overlaps`, `path` is that one name, so
@@ -196,6 +270,8 @@ export const overlaps = (a: string, b: string) =>
 export const covers = (reservation: string, path: string) =>
   reservation !== "" &&
   (reservation === path ||
-    intersect(reservation, literally(path)) ||
     under(reservation, path) ||
-    under(path, reservation));
+    under(path, reservation) ||
+    (PATTERN.test(reservation) &&
+      !apart(reservation, path) &&
+      intersect(reservation, literally(path))));

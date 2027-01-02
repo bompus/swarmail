@@ -13,6 +13,7 @@ import {
   RESOURCE_SEND_CONSTRAINTS,
 } from "./resource-notice.ts";
 import { isReminder } from "./wake-notices.ts";
+import { atMost, MAX_SEARCH_WORDS } from "./limits.ts";
 import {
   type Args,
   agentOut,
@@ -129,6 +130,7 @@ function searchMessages(s: MailStore, a: Args) {
       field: "query",
     });
   }
+  atMost(terms.length, MAX_SEARCH_WORDS, "query", "words");
   const match = terms.map((t) => `"${t}"`).join(" ");
   const marker = crypto.randomUUID();
   const startMarker = `start-${marker}`;
@@ -254,7 +256,9 @@ export const TOOLS: Tool[] = [
       agent_name: prop("string", "Your existing name. Omit to get one generated."),
       worktree: WORKTREE,
       task_description: TASK,
-      file_reservation_paths: strings("Repository-relative paths or globs to reserve."),
+      file_reservation_paths: strings(
+        "Repository-relative paths or globs to reserve, at most 500.",
+      ),
       file_reservation_reason: prop("string", "Shown to agents whose reservation conflicts."),
       file_reservation_ttl_seconds: prop(
         "integer",
@@ -418,7 +422,7 @@ export const TOOLS: Tool[] = [
       project_key: PROJECT,
       sender_name: AGENT,
       resource_notice: RESOURCE_NOTICE_SCHEMA,
-      to: strings("Recipient agent names in this project."),
+      to: strings("Recipient agent names in this project, at most 100 with cc and bcc."),
       cc: strings("Recipients copied, visible to everyone."),
       bcc: strings("Recipients the others do not see."),
       subject: prop("string", "One line, shown in inbox listings."),
@@ -722,7 +726,7 @@ export const TOOLS: Tool[] = [
       "participants and recent messages.",
     properties: {
       project_key: PROJECT,
-      query: prop("string", "Words that must all appear; punctuation is ignored."),
+      query: prop("string", "Words that must all appear, at most 200; punctuation is ignored."),
       sender_name: prop("string", "Only messages from this agent."),
       thread_id: prop("string", "Only messages in this thread."),
       importance: prop("string", "Comma-separated levels to keep: low, normal, high, urgent."),
@@ -787,14 +791,14 @@ export const TOOLS: Tool[] = [
     description:
       "Reserve repository-relative paths or globs so other agents know what you are editing. " +
       "Returns {granted, conflicts}; grants include reservation ids and expiry times, while " +
-      "conflicts name the requested path and its holders. Conflicts do not fail the call, and " +
+      "conflicts name the requested path and up to 10 of its holders. Conflicts do not fail the call, and " +
       "nothing blocks the edit itself; the optional git guard refuses commits touching another " +
       "agent's exclusive reservation. Reserving a path you already hold updates it. Extend with " +
       "renew_file_reservations and release with release_file_reservations when done.",
     properties: {
       project_key: PROJECT,
       agent_name: AGENT,
-      paths: strings("Repository-relative paths or globs."),
+      paths: strings("Repository-relative paths or globs, at most 500."),
       ttl_seconds: prop("integer", "Seconds, default 3600, at most 2592000 (30 days)."),
       exclusive: prop(
         "boolean",

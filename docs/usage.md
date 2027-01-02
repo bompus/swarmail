@@ -441,6 +441,10 @@ itself; with the git guard installed, a commit or push that touches another
 agent's exclusive reservation is refused. Separate worktrees are what prevent
 conflicts, so prefer them.
 
+One request takes at most 500 paths, so reserve a pattern such as `src/**` for
+a change that touches more. A conflict names up to 10 holders. Patterns too
+long and too many to compare in one request come back as conflicts.
+
 Not every session registers, so an empty roster doesn't prove that a checkout
 or branch is free.
 
@@ -454,6 +458,9 @@ or branch is free.
 - Search results carry an `excerpt` of up to 512 characters with
   `>>>matched text<<<` markers; pass `include_body_md: true` for the full
   body. A date-only `until` includes that whole UTC day.
+- A message takes at most 100 recipients, `cc` and `bcc` included, and a search
+  at most 200 words. A request over a limit fails with `INVALID_ARGUMENT`,
+  which names the field and the limit.
 - A bracketed prefix without a colon, such as `[WIP]`, is task text, not a
   tag.
 - Supported MCP versions are 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25.

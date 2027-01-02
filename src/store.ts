@@ -6,7 +6,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { primaryCheckout, worktreeRoot } from "./checkout.ts";
 import * as repositories from "./repository-projects.ts";
-import { overlaps, unreservable } from "./glob.ts";
+import { overlaps, requestBudget } from "./glob.ts";
 import { locations } from "./location.ts";
 import { findProject, trimKey } from "./project-key.ts";
 import {
@@ -23,6 +23,7 @@ import { lifecycleEligible, type Lifecycle } from "./lifecycle.ts";
 import { SESSION_RE, T3_THREAD_RE } from "./wake.ts";
 import { reconcileNotices, linkNotice, PING_SUBJECT } from "./wake-notices.ts";
 import { admitRecipients } from "./availability.ts";
+import { firstHolders, requestedPaths } from "./limits.ts";
 
 /** A tool failure reported to the caller as `{"error": {type, message, recoverable, data}}`. */
 export class ToolError extends Error {
@@ -907,22 +908,21 @@ export class MailStore {
 
   reserve(p: Project, who: Agent, a: Args, ttlField = "ttl_seconds") {
     this.requireLifecycle(who);
-    const paths = [...new Set(list(a.paths))];
-    if (paths.length === 0 || paths.some(unreservable)) {
-      throw new ToolError("INVALID_ARGUMENT", "paths needs non-empty paths up to 1024 characters", {
-        field: "paths",
-      });
-    }
+    const paths = requestedPaths(a.paths);
     const now = nowUs(),
-      exclusive = a.exclusive ?? true;
+      exclusive = a.exclusive ?? true,
+      budget = requestBudget();
     const expires = now + reservationSeconds(a.ttl_seconds, ttlField, 3600) * 1_000_000;
     const active = this.activeReservations(p.id, now);
     const granted = [],
       conflicts = [];
     for (const path of paths) {
-      const holders = active.filter(
+      const holders = firstHolders(
+        active,
         (r) =>
-          r.agent_id !== who.id && (exclusive || r.exclusive) && overlaps(r.path_pattern, path),
+          r.agent_id !== who.id &&
+          (exclusive || r.exclusive) &&
+          overlaps(r.path_pattern, path, budget),
       );
       if (holders.length) {
         conflicts.push({

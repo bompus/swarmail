@@ -4,7 +4,6 @@ import { hostAlive } from "./proc.ts";
 import { nameIn, openRegistry, registryDir } from "./registry.ts";
 import { parseTag, sameSession } from "./tag.ts";
 import {
-  list,
   ToolError,
   type Agent,
   type Project,
@@ -15,6 +14,7 @@ import {
 import { iso, nowUs } from "./db.ts";
 import type { Lifecycle } from "./lifecycle.ts";
 import { SESSION_RE } from "./wake.ts";
+import { atMost, eachOnce, MAX_RECIPIENTS } from "./limits.ts";
 
 export interface AdmissionObservation {
   recipient: string;
@@ -130,10 +130,12 @@ export function admitRecipients(
       field: "broadcast",
     });
   }
-  const to = list(a.to),
-    cc = list(a.cc),
-    bcc = list(a.bcc);
-  if (to.length + cc.length + bcc.length === 0) {
+  const to = eachOnce(a.to),
+    cc = eachOnce(a.cc),
+    bcc = eachOnce(a.bcc);
+  const named = eachOnce([...to, ...cc, ...bcc]).length;
+  atMost(named, MAX_RECIPIENTS, "to", "recipients, cc and bcc included");
+  if (named === 0) {
     throw new ToolError("INVALID_ARGUMENT", "at least one recipient is required", {
       field: "to",
     });
