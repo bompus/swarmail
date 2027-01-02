@@ -188,9 +188,16 @@ async function times(
   return samples;
 }
 
-/** The lowest sample of each row: other work on the machine only adds time and memory. */
+/** These vary in both directions, so their median is steadier. */
+const MEDIAN = new Set(["server after its start"]);
+/** The lowest sample of each row, because other work on the machine only adds time, or its median. */
 function valuesOf(samples: Samples): Values {
-  return Object.fromEntries(Object.entries(samples).map(([name, all]) => [name, Math.min(...all)]));
+  return Object.fromEntries(
+    Object.entries(samples).map(([name, all]) => {
+      const sorted = all.toSorted((one, other) => one - other);
+      return [name, sorted[MEDIAN.has(name) ? Math.floor(sorted.length / 2) : 0]!];
+    }),
+  );
 }
 
 /** Runs a command to its end, with `input` as standard input. */
