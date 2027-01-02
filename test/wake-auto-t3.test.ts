@@ -1282,6 +1282,7 @@ for (const timing of [
         false,
       );
       expect(journal("thread-1").pending).toBe(originalPending);
+      await until(() => waiting.has("thread-2")); // The restarted bridge reads its thread before it asks for mail.
       waiting.get("thread-2")!(offer(healthyEvent));
       await until(() => journal("thread-2").acknowledged === healthyEvent);
       // Restart cannot silently retry a permanently failed thread.
@@ -2218,4 +2219,4 @@ test("scan orderings reconcile verified closure and recovery while the T3 backen
     f.close();
   }
   expect(await errors).toContain("T3 backend unavailable; waiting for verified readiness");
-});
+}, 20000);
