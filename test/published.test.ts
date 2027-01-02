@@ -176,8 +176,19 @@ test("lists the channels no script can read, so a pass is not read as everything
 test("checks the version given with --version instead of the repository's", async () => {
   shown = everythingPublished("9.9.9");
   expect((await check(["--version", "9.9.9"])).code).toBe(0);
+  expect((await check(["--version=9.9.9"])).code).toBe(0);
   expect((await check()).code).toBe(1);
 });
+
+test.each([[["--version"]], [["--versoin", "9.9.9"]], [["9.9.9"]]])(
+  "refuses arguments it cannot read instead of checking the repository's version: %j",
+  async (args) => {
+    shown = everythingPublished();
+    const result = await check(args);
+    expect(result.code).not.toBe(0);
+    expect(result.out).not.toContain("published as");
+  },
+);
 
 test("asks npm about the package named in packages/mcp-relay/package.json", async () => {
   const path = join(root, "packages/mcp-relay/package.json");
@@ -185,6 +196,7 @@ test("asks npm about the package named in packages/mcp-relay/package.json", asyn
   writeFileSync(path, JSON.stringify({ ...JSON.parse(original), name: "renamed-relay" }));
   try {
     shown = everythingPublished();
+    delete shown[`/npm/${npmName}/latest`];
     shown["/npm/renamed-relay/latest"] = { version: repoVersion };
     shown["/registry/latest"].server.packages = [relayPackage(repoVersion, "renamed-relay")];
     expect((await check()).code).toBe(0);
