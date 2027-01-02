@@ -917,6 +917,7 @@ export class MailStore {
       budget = requestBudget();
     const expires = now + reservationSeconds(a.ttl_seconds, ttlField, 3600) * 1_000_000;
     const active = this.activeReservations(p.id, now);
+    const mine = active.filter((r) => r.agent_id === who.id);
     const granted = [],
       conflicts = [];
     for (const path of paths) {
@@ -939,18 +940,17 @@ export class MailStore {
         });
         continue;
       }
-      const own = active.find((r) => r.agent_id === who.id && r.path_pattern === path);
+      // An earlier version stored each spelling of a path as its own reservation; they become one here.
+      const held = mine.filter((r) => r.path_pattern === path);
+      const [own, ...copies] = held;
+      copies.forEach((copy) => this.release(copy.id, now));
+      const until = Math.max(expires, ...held.map((r) => r.expires_ts));
       const row = own
         ? this.db
             .query<Row, any[]>(
               "UPDATE file_reservations SET expires_ts = ?, exclusive = ?, reason = ? WHERE id = ? RETURNING *",
             )
-            .get(
-              Math.max(own.expires_ts, expires),
-              exclusive ? 1 : 0,
-              a.reason ?? own.reason,
-              own.id,
-            )!
+            .get(until, exclusive ? 1 : 0, a.reason ?? own.reason, own.id)!
         : this.db
             .query<
               Row,

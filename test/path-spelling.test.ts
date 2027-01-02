@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { openDatabase } from "../src/db.ts";
+import { covers } from "../src/glob.ts";
 import { onePath } from "../src/path-spelling.ts";
 import type { Args } from "../src/store.ts";
 import { createTools } from "../src/tools.ts";
@@ -84,6 +85,52 @@ test("a reservation stored with another spelling counts like any other", () => {
     paths: ["./src//a.ts"],
   });
   expect(released.released).toBe(1);
+});
+
+test("reserving a path again joins the spellings that an earlier version stored apart", () => {
+  const { db, tools, reserve, held } = fixture();
+  const [first, second] = reserve("BlueLake", "src/a.ts", "src/b.ts").granted;
+  const later = first.expires_ts.replace(/^\d+/, (year: string) => String(Number(year) + 1));
+  db.run("UPDATE file_reservations SET path_pattern = './src/a.ts', expires_ts = ? WHERE id = ?", [
+    Date.parse(later) * 1000,
+    second.id,
+  ]);
+  expect(held()).toEqual(["src/a.ts", "src/a.ts"]);
+  const shared = (agent_name: string) =>
+    tools.file_reservation_paths!({
+      project_key,
+      agent_name,
+      paths: ["src/a.ts"],
+      exclusive: false,
+    });
+  const { granted } = shared("BlueLake");
+  expect(Date.parse(granted[0].expires_ts)).toBe(Date.parse(later));
+  expect(held()).toEqual([]);
+  expect(shared("GreenCastle").granted).toHaveLength(1);
+});
+
+test("the repository itself covers every path in it", () => {
+  for (const root of [".", "./", ".//./"]) {
+    for (const path of ["src/a.ts", "./src/a.ts", "*.md", ".env", "..a", ".", "./"]) {
+      for (const [first, second] of [
+        [root, path],
+        [path, root],
+      ]) {
+        const { reserve } = fixture();
+        reserve("BlueLake", first!);
+        expect([first, second, reserve("GreenCastle", second!).conflicts.length]).toEqual([
+          first,
+          second,
+          1,
+        ]);
+      }
+    }
+    const { reserve } = fixture();
+    reserve("BlueLake", root);
+    expect(reserve("GreenCastle", "/srv/a", "../a.ts", "..").conflicts).toEqual([]);
+    // The guard asks this for each file of a commit.
+    expect(covers(onePath(root), "src/a.ts")).toBe(true);
+  }
 });
 
 test("paths that end in long runs of / are compared as quickly as others", () => {

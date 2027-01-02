@@ -13,6 +13,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 ### Fixed
 
 - `./src/a.ts`, `src//a.ts` and `src/a.ts` are the same reservation. Two sessions could each reserve one of them, and the commit guard missed the first two.
+- A reservation of `.` or `./` covers the whole repository. `.` used to cover nothing.
 
 ## 0.12.1 - 2027-01-02
 

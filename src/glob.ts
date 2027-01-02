@@ -215,11 +215,18 @@ const intersect = (a: string, b: string, budget?: Budget): boolean => {
   return found;
 };
 
+/** Whether a path leads out of the repository. */
+const OUTSIDE = /^(?:\/|\.\.(?:\/|$))/;
+
 /**
  * Whether `path` lies under `dir`, a directory written with or without its trailing `/`. Compared as plain text,
  * so a directory named `app/[slug]` covers `app/[slug]/page.tsx`, and a pattern such as `*.md` is not read as one.
+ * `.` is the repository itself.
  */
-const under = (dir: string, path: string) => path.startsWith(trimTrailing(dir) + "/");
+const under = (dir: string, path: string) => {
+  const name = trimTrailing(dir);
+  return name === "." ? !OUTSIDE.test(path) : path.startsWith(name + "/");
+};
 
 /** `path` written as a pattern that matches only itself: each of `*`, `?`, `[` and `]` becomes a one-character set. */
 const literally = (path: string) => path.replace(/[*?[\]]/g, (c) => `[${c}]`);
