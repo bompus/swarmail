@@ -1,0 +1,331 @@
+{
+  "install": "bun install --frozen-lockfile",
+  "build": {
+    "command": "bun scripts/build.ts --out node_modules/.cache/swarmail/swarmail",
+    "change": "src/server.ts"
+  },
+  "rows": [
+    {
+      "name": "list tools",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "send a message",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "reply to a message",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "read an inbox",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "read new mail of a session",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "mark a message as read",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "acknowledge a message",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "withdraw a message",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "list agents",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "look up an agent",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "start a session",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "retire an agent",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "renew reservations",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "release paths",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "list reservations",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "send a message to 20 agents",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "wake a waiting session",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "search messages",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "read a thread",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "reserve paths",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "send 25 messages of 200 kB",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "server after the calls",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "database after the calls",
+      "kind": "size",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "tool list that an agent loads",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} calls"
+    },
+    {
+      "name": "swarmail inbox",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "swarmail send",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "swarmail search",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "commit guard",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "hook that reports new mail",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "npm relay, one request",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "start the server",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "waiting wake hook",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "server after its start",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} commands"
+    },
+    {
+      "name": "start the server",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "load the wake hook",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "load the commit guard",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "load the mail command",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "list tools",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "send a message",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "read an inbox",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "search messages",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "list agents",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "reserve paths",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "start a session",
+      "kind": "work",
+      "unit": "million instructions",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} work"
+    },
+    {
+      "name": "program",
+      "kind": "size",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} sizes"
+    },
+    {
+      "name": "npm relay package",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} sizes"
+    }
+  ]
+}

@@ -122,6 +122,15 @@ step 2. Comments do not count, and a change between releases needs no run.
 - The release announcement, which is the `CHANGELOG.md` section that becomes
   the GitHub release notes. It must cover every change in the release.
 
+Then measure the last commit before the version pull request against the last
+release, on Linux with `perf` and Node.js. [`bench/metrics.json`](bench/metrics.json) lists
+what to compare: the time of the common tool calls, hooks and commands, memory,
+sizes, build times and instructions. `bun bench/metric.ts <checkout> <group>` gives the
+numbers of one version, once its binary is built with the `build` command of the
+list. The runs of both versions go into `bench/results/release-metrics.json`. A
+release with a row that got worse needs the maintainer's agreement. A change that
+adds something users do adds a row.
+
 1. Open a pull request that sets `version` in `package.json`,
    `packages/mcp-relay/package.json`, `gemini-extension.json` and both version
    fields in `server.json` to the same `X.Y.Z`. Rename the `Unreleased`
