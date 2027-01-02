@@ -7,6 +7,7 @@ import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { renameOver } from "./files.ts";
 import { call as mcpCall } from "./mail.ts";
 import { databasePath, isLoopbackUrl, stateHome, swarmailUrl } from "./paths.ts";
 
@@ -67,6 +68,14 @@ export interface OverdueState {
   escalated: string[];
 }
 
+/** `path` as one word of a command the operator can paste into a shell. */
+const shellWord = (path: string): string =>
+  /^[\w@%+=:,./-]+$/.test(path)
+    ? path
+    : process.platform === "win32"
+      ? `"${path}"`
+      : `'${path.replaceAll("'", `'\\''`)}'`;
+
 /** One pass of the deadline check; returns what it did (or, with dryRun, would do). */
 export async function checkOverdue({
   rows,
@@ -106,7 +115,7 @@ export async function checkOverdue({
           title: `Unacknowledged: ${r.recipient} on "${r.subject}"`,
           body: `${r.sender}'s message #${r.id} in ${basename(r.project)} is unacknowledged ${why}.`,
           severity: "warn",
-          detail: `swarmail who ${r.project}`,
+          detail: `swarmail who ${shellWord(r.project)}`,
         });
         next.escalated.push(key);
       } catch (e) {
@@ -167,8 +176,9 @@ export async function checkOverdue({
 /**
  * Runs the command SWARMAIL_NOTIFY names for each escalation, with `--key`, `--title`, `--body`, `--severity`,
  * `--source swarmail` and, when there is one, `--detail`. Unset, nothing runs: the escalation is printed and recorded.
+ * A command still running after `timeoutMs` is killed and its report failed, so it cannot hold up every later pass.
  */
-export function notifyCommand(env: NodeJS.ProcessEnv): Notify {
+export function notifyCommand(env: NodeJS.ProcessEnv, timeoutMs = 30_000): Notify {
   const bin = env.SWARMAIL_NOTIFY;
   if (!bin) {
     return () => {};
@@ -179,10 +189,18 @@ export function notifyCommand(env: NodeJS.ProcessEnv): Notify {
     if (note.detail) {
       args.push("--detail", note.detail);
     }
-    const res = spawnSync(bin, args, { encoding: "utf8" });
+    const res = spawnSync(bin, args, {
+      encoding: "utf8",
+      timeout: timeoutMs,
+      killSignal: "SIGKILL",
+    });
+    const failure: NodeJS.ErrnoException | undefined = res.error;
+    if (failure?.code === "ETIMEDOUT") {
+      throw new Error(`SWARMAIL_NOTIFY command did not exit within ${timeoutMs / 1000} s`);
+    }
     if (res.status !== 0) {
       // Bun leaves stderr undefined when the command could not start.
-      const why = (res.stderr as string | undefined)?.trim() || res.error?.message || "no output";
+      const why = (res.stderr as string | undefined)?.trim() || failure?.message || "no output";
       throw new Error(`SWARMAIL_NOTIFY command exited ${res.status}: ${why}`);
     }
   };
@@ -209,7 +227,21 @@ export async function overdue(
   }
   const dbPath = databasePath(env);
   const statePath = join(stateHome(env), "swarmail-overdue", "state.json");
-  const minutes = Number(env.SWARMAIL_OVERDUE_MINUTES || 30);
+  const minutes = Number(env.SWARMAIL_OVERDUE_MINUTES?.trim() || 30);
+  const windowH = Number(env.SWARMAIL_OVERDUE_WINDOW_HOURS?.trim() || 24);
+  // Either mistake would match no mail, which reads as "nothing is overdue" and empties the saved state.
+  if (!Number.isFinite(minutes) || minutes < 0) {
+    console.error(
+      `swarmail overdue: SWARMAIL_OVERDUE_MINUTES must be a number of minutes, such as 30; got "${env.SWARMAIL_OVERDUE_MINUTES}"`,
+    );
+    return 2;
+  }
+  if (!Number.isFinite(windowH) || windowH * 60 <= minutes) {
+    console.error(
+      `swarmail overdue: SWARMAIL_OVERDUE_WINDOW_HOURS must be a number of hours longer than the ${minutes}-minute deadline, such as 24; got "${env.SWARMAIL_OVERDUE_WINDOW_HOURS || windowH}"`,
+    );
+    return 2;
+  }
   const dryRun = args.includes("--dry-run");
   let state: OverdueState = { nudged: {}, escalated: [] };
   try {
@@ -218,7 +250,7 @@ export async function overdue(
     // First run.
   }
   const result = await checkOverdue({
-    rows: overdueRows(dbPath, minutes, Number(env.SWARMAIL_OVERDUE_WINDOW_HOURS || 24)),
+    rows: overdueRows(dbPath, minutes, windowH),
     call: (name, a) => mcpCall(env, name, a),
     notify: notifyCommand(env),
     state,
@@ -230,7 +262,10 @@ export async function overdue(
   }
   if (!dryRun) {
     mkdirSync(dirname(statePath), { recursive: true });
-    writeFileSync(statePath, JSON.stringify(result.state) + "\n");
+    // Renamed into place, so an interrupted pass leaves the earlier state rather than a cut-off file.
+    const next = `${statePath}.${process.pid}.tmp`;
+    writeFileSync(next, JSON.stringify(result.state) + "\n");
+    renameOver(next, statePath);
   }
   for (const failure of result.failures) {
     console.error(`swarmail overdue: operator report failed for ${failure}`);

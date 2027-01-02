@@ -21,6 +21,9 @@ status 2), so a mistyped `--dry-run` cannot start a live pass.
 
 ## Settings
 
+A deadline or window that is not a plain number, such as `30m`, or a window no longer than the deadline is an error (exit
+status 2), and nothing is sent or forgotten.
+
 | Variable                        | Default                                | Effect                                                                                        |
 | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `SWARMAIL_OVERDUE_MINUTES`      | `30`                                   | How long mail may stay unacknowledged, and how long after a reminder the operator hears of it |
@@ -45,9 +48,10 @@ directly, without a shell, with these arguments:
 ```
 
 `KEY` is stable for one message and recipient, so a command that deduplicates by key shows one card. `--detail` holds a
-`swarmail who` command that shows the recipient's session. A command that exits with a status other than 0 is a failed report: the
-command prints it to standard error, still saves everything else it did, exits 1 and sends only that report again on
-the next run.
+`swarmail who` command that shows the recipient's session. A command that exits with a status other than 0 is a failed
+report, and so is one still running after 30 seconds, which is stopped. Only the command itself is stopped, not programs
+it started, so give a slow step in a script its own time limit. `swarmail overdue` prints a failed report to standard
+error, still saves everything else it did, exits 1 and sends only that report again on the next run.
 
 ## Run it every 10 minutes with systemd
 

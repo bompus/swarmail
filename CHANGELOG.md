@@ -12,6 +12,12 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 ### Changed
 
 - `docs/remote-machines.md` sets up the hub and each other machine in numbered steps, and says how to check that it works.
+- `swarmail overdue` refuses a deadline or window that is not a plain number, or a window no longer than the deadline, and exits 2. Such a setting used to switch the check off without a message.
+
+### Fixed
+
+- `swarmail overdue` stops a `SWARMAIL_NOTIFY` command that is still running after 30 seconds and sends the report again on the next run. Such a command used to block every later check.
+- An interrupted `swarmail overdue` run no longer loses its record of what it sent, and its reports quote project paths that contain spaces.
 
 ## 0.12.0 - 2026-12-23
 

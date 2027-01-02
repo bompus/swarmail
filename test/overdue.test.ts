@@ -1,11 +1,21 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../src/mail.ts";
 import {
   checkOverdue,
+  notifyCommand,
   overdue,
   overdueRows,
   type Note,
@@ -297,7 +307,7 @@ async function overdueSetup(project: string) {
     own.db.close();
     rmSync(root, { recursive: true, force: true });
   };
-  return { root, env, id: sent.id, stop };
+  return { root, env, id: sent.id, db: own.db, stop };
 }
 
 test("without SWARMAIL_NOTIFY an escalation runs nothing and is still recorded", async () => {
@@ -433,3 +443,113 @@ test.skipIf(process.platform === "win32")(
     }
   },
 );
+
+const stateFile = (env: { XDG_STATE_HOME: string }) =>
+  join(env.XDG_STATE_HOME, "swarmail-overdue", "state.json");
+
+test.skipIf(process.platform === "win32")(
+  "a SWARMAIL_NOTIFY command that never exits is stopped and counts as a failed report",
+  async () => {
+    const run = await overdueSetup("/w/notify-hangs");
+    try {
+      const script = join(run.root, "hang.sh");
+      // The child keeps the output pipes open after the script itself is killed.
+      writeFileSync(script, "#!/bin/sh\ntrap '' TERM\nsleep 5 &\nwait\nsleep 5\n");
+      chmodSync(script, 0o755);
+      const notify = notifyCommand({ SWARMAIL_NOTIFY: script }, 200);
+      const started = performance.now();
+      expect(() => notify({ key: "k", title: "t", body: "b", severity: "warn" })).toThrow(
+        "did not exit within 0.2 s",
+      );
+      expect(performance.now() - started).toBeLessThan(3000);
+    } finally {
+      run.stop();
+    }
+  },
+);
+
+test.each([
+  ["SWARMAIL_OVERDUE_MINUTES", "30m"],
+  ["SWARMAIL_OVERDUE_MINUTES", "-5"],
+  ["SWARMAIL_OVERDUE_MINUTES", "Infinity"],
+  ["SWARMAIL_OVERDUE_WINDOW_HOURS", "24h"],
+  ["SWARMAIL_OVERDUE_WINDOW_HOURS", "0"],
+])("%s=%s is refused and the saved state is kept", async (name, value) => {
+  const run = await overdueSetup("/w/settings");
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await quiet(() => overdue([], run.env));
+    const before = readFileSync(stateFile(run.env), "utf8");
+    expect(before).toContain(`${run.id}:GreenCastle`);
+    expect(await quiet(() => overdue([], { ...run.env, [name]: value }))).toBe(2);
+    expect(error.mock.calls.flat().join("\n")).toContain(name);
+    expect(readFileSync(stateFile(run.env), "utf8")).toBe(before);
+  } finally {
+    error.mockRestore();
+    run.stop();
+  }
+});
+
+test("a setting of only spaces counts as unset", async () => {
+  const run = await overdueSetup("/w/blank");
+  try {
+    const env = { ...run.env, SWARMAIL_OVERDUE_MINUTES: " ", SWARMAIL_OVERDUE_WINDOW_HOURS: " " };
+    expect(await quiet(() => overdue([], env))).toBe(0);
+    // The default 30-minute deadline applies, not one of zero minutes.
+    expect(JSON.parse(readFileSync(stateFile(env), "utf8")).nudged).toEqual({});
+  } finally {
+    run.stop();
+  }
+});
+
+test("a window no longer than the deadline is refused, because no mail could ever be overdue", async () => {
+  const run = await overdueSetup("/w/window");
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const env = {
+      ...run.env,
+      SWARMAIL_OVERDUE_MINUTES: "120",
+      SWARMAIL_OVERDUE_WINDOW_HOURS: "2",
+    };
+    expect(await quiet(() => overdue([], env))).toBe(2);
+    expect(error.mock.calls.flat().join("\n")).toContain("SWARMAIL_OVERDUE_WINDOW_HOURS");
+  } finally {
+    error.mockRestore();
+    run.stop();
+  }
+});
+
+test("a state write that is cut short leaves the earlier state readable", async () => {
+  const run = await overdueSetup("/w/atomic");
+  try {
+    await quiet(() => overdue([], run.env));
+    const earlier = statSync(stateFile(run.env), { bigint: true }).ino;
+    await quiet(() => overdue([], run.env)); // writes a longer state
+    // Another file took its place by a rename; the first was not rewritten.
+    expect(statSync(stateFile(run.env), { bigint: true }).ino).not.toBe(earlier);
+    expect(JSON.parse(readFileSync(stateFile(run.env), "utf8")).escalated).toHaveLength(1);
+    expect(readdirSync(join(run.env.XDG_STATE_HOME, "swarmail-overdue"))).toEqual(["state.json"]);
+  } finally {
+    run.stop();
+  }
+});
+
+test("the operator report quotes a project path a shell would split", async () => {
+  const notes: Note[] = [];
+  for (const project of ["/home/me/my repo", "/home/me/it's", "/w/alpha"]) {
+    await checkOverdue({
+      rows: [row({ project, sender_retired: 1 })],
+      call: async () => {},
+      notify: (n) => notes.push(n),
+      state: { nudged: {}, escalated: [] },
+      minutes: 30,
+    });
+  }
+  const quoted =
+    process.platform === "win32"
+      ? [`"/home/me/my repo"`, `"/home/me/it's"`]
+      : [`'/home/me/my repo'`, `'/home/me/it'\\''s'`];
+  expect(notes.map((n) => n.detail)).toEqual(
+    [...quoted, "/w/alpha"].map((path) => `swarmail who ${path}`),
+  );
+});
