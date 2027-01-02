@@ -1269,6 +1269,7 @@ for (const timing of [
       expect(journal("thread-1").pending).toBe(originalPending);
       expect(commands.filter((command) => command.threadId === "thread-1")).toHaveLength(1);
       // Port discovery restarts only healthy bridges; a failed journal stays quarantined.
+      const beforeMove = waiting.get("thread-2");
       movedTarget = Bun.serve(targetOptions);
       writeFileSync(
         join(f.root, ".t3/userdata/server-runtime.json"),
@@ -1282,6 +1283,8 @@ for (const timing of [
         false,
       );
       expect(journal("thread-1").pending).toBe(originalPending);
+      // The restarted bridge is listed before it polls, and the stopped one's poll can still be closing.
+      await until(() => waiting.has("thread-2") && waiting.get("thread-2") !== beforeMove);
       waiting.get("thread-2")!(offer(healthyEvent));
       await until(() => journal("thread-2").acknowledged === healthyEvent);
       // Restart cannot silently retry a permanently failed thread.
