@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { repositoryName } from "../src/checkout.ts";
 import { openDatabase } from "../src/db.ts";
 import { trimKey, windowsKey } from "../src/project-key.ts";
-import { MailStore } from "../src/store.ts";
+import { type Args, MailStore } from "../src/store.ts";
 import { leadingTag } from "../src/tag.ts";
+import { createTools } from "../src/tools.ts";
 
 const store = (db = openDatabase(":memory:")) => new MailStore(db);
 
@@ -104,4 +105,65 @@ test("a long run of separators inside a key, an address or a tag is read in line
   expect(repositoryName(`https://host/a${run}b/`)).toBe(`git:host/a${run}b`);
   expect(leadingTag(`[${":".repeat(100_000)}`)).toBeUndefined();
   expect(performance.now() - start).toBeLessThan(500);
+});
+
+const callable = (db = openDatabase(":memory:")) =>
+  createTools(db, { databasePath: ":memory:" }) as Record<string, (a: Args) => any>;
+
+/** Whether a session that names its project `first` and one that names it `second` see each other's reservation. */
+function meet(first: string, second: string): boolean {
+  const tools = callable();
+  const reserve = (project_key: string, name: string) => {
+    tools.register_agent!({ project_key, name, program: "codex", model: "test" });
+    return tools.file_reservation_paths!({ project_key, agent_name: name, paths: ["src/a.ts"] });
+  };
+  reserve(first, "BlueLake");
+  return reserve(second, "RedStone").conflicts.length === 1;
+}
+
+test("sessions that spell one Windows share differently meet in one project, whoever comes first", () => {
+  const spellings = [
+    "//Server/Share/repo",
+    "\\\\Server\\Share\\repo",
+    "//server/share/REPO",
+    "//Server/Share/repo/",
+    "//Server\\Share\\repo",
+    "\\/Server/Share/repo",
+  ];
+  for (const first of spellings) {
+    for (const second of spellings) {
+      expect([first, second, meet(first, second)]).toEqual([first, second, true]);
+    }
+  }
+  expect(meet("//Server/Share/repo", "\\\\Server\\Share\\other")).toBe(false);
+});
+
+test("paths that are no Windows share stay apart", () => {
+  for (const [first, second] of [
+    ["//X", "//x"],
+    ["//X//", "//x"],
+    ["\\\\X", "//x"],
+    ["/work/repo", "//work/repo"],
+    ["//work/repo", "/work/repo"],
+    ["/Work/repo", "/work/repo"],
+    ["///Work/repo", "///work/repo"],
+  ] as const) {
+    expect([first, second, meet(first, second)]).toEqual([first, second, false]);
+  }
+  expect(windowsKey("//X//")).toBeNull();
+  expect(trimKey("//X\\")).toBe("//X\\");
+});
+
+test("two projects that an earlier version made for one share each keep their own spelling", () => {
+  const db = openDatabase(":memory:");
+  const keys = ["//Server/Share/repo", "\\\\Server\\Share\\repo"];
+  const add = db.query<{ id: number }, [string, string]>(
+    "INSERT INTO projects (slug, human_key, created_at) VALUES (?, ?, 1) RETURNING id",
+  );
+  const ids = keys.map((key, i) => add.get(`share-${i}`, key)!.id);
+  const tools = callable(db);
+  const project = (human_key: string) => tools.ensure_project!({ human_key }).id;
+  expect(keys.map(project)).toEqual(ids);
+  expect(project("//server/share/repo")).toBe(ids[0]!);
+  expect(project("\\\\server\\share\\repo")).toBe(ids[0]!);
 });

@@ -5,7 +5,7 @@ import type { Project } from "./store.ts";
 import { trimTrailing } from "./trim.ts";
 
 // A drive path (`C:\Repo`, `c:/repo`) or a share (`\\server\share`). Elsewhere `\` is an ordinary file name character.
-const WINDOWS = /^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])/;
+const WINDOWS = /^([A-Za-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/])/;
 
 /**
  * Case-folds as Windows does: each character on its own, to upper case when that is one character. That makes the
@@ -58,7 +58,7 @@ export function findProject(db: Database, key: string): Project | null {
   return (
     db
       .query<Project, []>(
-        "SELECT * FROM projects WHERE human_key GLOB '[A-Za-z]:*' OR human_key GLOB '\\\\*' ORDER BY id",
+        "SELECT * FROM projects WHERE human_key GLOB '[A-Za-z]:*' OR human_key GLOB '[/\\][/\\]*' ORDER BY id",
       )
       .all()
       .find((p) => windowsKey(p.human_key) === wanted) ?? null

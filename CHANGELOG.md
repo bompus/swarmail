@@ -14,6 +14,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 
 - `./src/a.ts`, `src//a.ts` and `src/a.ts` are the same reservation. Two sessions could each reserve one of them, and the commit guard missed the first two.
 - A reservation of `.` or `./` covers the whole repository. `.` used to cover nothing.
+- A Windows share is one project, also when it was first registered as `//server/share/repo` and is now named `\\server\share\repo`. Projects that are already split are not joined.
 
 ## 0.12.1 - 2027-01-02
 
