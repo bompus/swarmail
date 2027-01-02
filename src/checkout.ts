@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { basename, dirname, resolve } from "node:path";
 import { isLoopbackUrl, swarmailUrl } from "./paths.ts";
+import { trimTrailing } from "./trim.ts";
 
 /** The main worktree of the repository holding `dir`, or null outside a non-bare repository. */
 export function primaryCheckout(dir: string, run: (args: string[]) => string = git): string | null {
@@ -67,7 +68,7 @@ export function repositoryName(remote: string): string | null {
       return null;
     }
   }
-  path = path.replace(/^\/+|\/+$/g, "").replace(/\.git$/i, "");
+  path = trimTrailing(path.replace(/^\/+/, "")).replace(/\.git$/i, "");
   return host && path ? `${REPOSITORY_PREFIX}${host}/${path}`.toLowerCase() : null;
 }
 

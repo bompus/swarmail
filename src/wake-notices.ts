@@ -35,15 +35,32 @@ export function noticeOwner(
     : JSON.stringify(["native", agent.host, agent.session_id]);
 }
 
+/** The owner of each registration a session ID or T3 thread ID names, with the rule of `noticeOwner`, from one read. */
 export function noticeOwners(db: Database, session: string): string[] {
-  const owners = db
+  const agents = db
     .query<Identity, [string]>(
       "SELECT host, session_id, coalesce(lifecycle_thread, t3_thread) AS t3_thread FROM agents WHERE session_id = ?1 OR t3_thread = ?1 OR lifecycle_thread = ?1",
     )
-    .all(session)
-    .map((agent) => noticeOwner(db, agent))
-    .filter((owner): owner is string => owner !== null);
-  return [...new Set(owners)];
+    .all(session);
+  // A registration without a thread matched by its session ID, so the threads of that host and session are all here.
+  const threads = new Map<string | null, string | null>();
+  for (const { host, session_id, t3_thread } of agents) {
+    if (session_id === session && t3_thread) {
+      // Null once the session has two: then no thread can be told to own it.
+      const known = threads.get(host);
+      threads.set(host, known === undefined || known === t3_thread ? t3_thread : null);
+    }
+  }
+  const owners = new Set<string>();
+  for (const { host, session_id, t3_thread } of agents) {
+    const thread = t3_thread || threads.get(host);
+    if (thread) {
+      owners.add(JSON.stringify(["t3", thread]));
+    } else if (host && session_id) {
+      owners.add(JSON.stringify(["native", host, session_id]));
+    }
+  }
+  return [...owners];
 }
 
 const OWNER_MATCH = `(

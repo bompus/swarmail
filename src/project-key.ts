@@ -2,6 +2,7 @@
 // two spellings one place: a trailing separator, and, for Windows paths, case and slash direction.
 import type { Database } from "bun:sqlite";
 import type { Project } from "./store.ts";
+import { trimTrailing } from "./trim.ts";
 
 // A drive path (`C:\Repo`, `c:/repo`) or a share (`\\server\share`). Elsewhere `\` is an ordinary file name character.
 const WINDOWS = /^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])/;
@@ -20,8 +21,13 @@ const fold = (text: string): string =>
  * How a Windows path is compared: Windows ignores case and slash direction, so `C:\Repo` and `c:/repo` are one
  * checkout. Any other key compares exactly (null), because on Linux `/work/Repo` and `/work/repo` are two directories.
  */
-export const windowsKey = (key: string): string | null =>
-  WINDOWS.test(key) ? fold(key.replace(/\\/g, "/")).replace(/(?<=.)\/+$/, "") : null;
+export const windowsKey = (key: string): string | null => {
+  if (!WINDOWS.test(key)) {
+    return null;
+  }
+  const folded = fold(key.replace(/\\/g, "/"));
+  return folded[0] + trimTrailing(folded.slice(1));
+};
 
 /** A project key without trailing separators (`/work/repo/` is `/work/repo`), except for a root such as `/` or `C:\`. */
 export const trimKey = (key: string): string => {
@@ -31,7 +37,7 @@ export const trimKey = (key: string): string => {
   if (/^([A-Za-z]:)?[\\/]*$/.test(key)) {
     return key;
   }
-  return key.replace(WINDOWS.test(key) ? /[\\/]+$/ : /\/+$/, "");
+  return trimTrailing(key, WINDOWS.test(key) ? "\\/" : "/");
 };
 
 /**

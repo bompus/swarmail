@@ -2,6 +2,7 @@
 // `[abc]`, `[a-c]` and `[!abc]` match one character of a set. A `[` with no closing `]` is a literal `[`.
 // A segment `**/` matches zero or more directories, so `src/**/x.ts` covers `src/x.ts`.
 // Bun.Glob's `**` only crosses `/` as a whole segment, so `src/*.ts` would miss `src/a/b.ts`.
+import { trimTrailing } from "./trim.ts";
 
 /** One step of a pattern: a star, or one character taken from a set. */
 type Step =
@@ -160,7 +161,7 @@ const intersect = (a: string, b: string): boolean => {
  * Whether `path` lies under `dir`, a directory written with or without its trailing `/`. Compared as plain text,
  * so a directory named `app/[slug]` covers `app/[slug]/page.tsx`, and a pattern such as `*.md` is not read as one.
  */
-const under = (dir: string, path: string) => path.startsWith(dir.replace(/\/+$/, "") + "/");
+const under = (dir: string, path: string) => path.startsWith(trimTrailing(dir) + "/");
 
 /** `path` written as a pattern that matches only itself: each of `*`, `?`, `[` and `]` becomes a one-character set. */
 const literally = (path: string) => path.replace(/[*?[\]]/g, (c) => `[${c}]`);

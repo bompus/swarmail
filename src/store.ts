@@ -967,13 +967,13 @@ export class MailStore {
   }
 
   ownActive(p: Project, who: Agent, a: Args) {
-    const paths = list(a.paths),
-      ids = list(a.file_reservation_ids).map(Number);
+    const paths = new Set(list(a.paths)),
+      ids = new Set(list(a.file_reservation_ids).map(Number));
     return this.activeReservations(p.id, nowUs()).filter(
       (r) =>
         r.agent_id === who.id &&
-        (paths.length === 0 || paths.includes(r.path_pattern)) &&
-        (ids.length === 0 || ids.includes(r.id)),
+        (paths.size === 0 || paths.has(r.path_pattern)) &&
+        (ids.size === 0 || ids.has(r.id)),
     );
   }
 

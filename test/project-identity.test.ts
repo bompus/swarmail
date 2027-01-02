@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
+import { repositoryName } from "../src/checkout.ts";
 import { openDatabase } from "../src/db.ts";
+import { trimKey, windowsKey } from "../src/project-key.ts";
 import { MailStore } from "../src/store.ts";
+import { leadingTag } from "../src/tag.ts";
 
 const store = (db = openDatabase(":memory:")) => new MailStore(db);
 
@@ -91,4 +94,14 @@ test("a Windows path folds case one character at a time, as Windows does", () =>
 test("the filesystem root is one project however many slashes name it", () => {
   const s = store();
   expect(s.ensureProject("///").id).toBe(s.ensureProject("/").id);
+});
+
+test("a long run of separators inside a key, an address or a tag is read in linear time", () => {
+  const run = "/".repeat(100_000);
+  const start = performance.now();
+  expect(trimKey(`/a${run}b/`)).toBe(`/a${run}b`);
+  expect(windowsKey(`C:/a${run}b/`)).toBe(`C:/A${run}B`);
+  expect(repositoryName(`https://host/a${run}b/`)).toBe(`git:host/a${run}b`);
+  expect(leadingTag(`[${":".repeat(100_000)}`)).toBeUndefined();
+  expect(performance.now() - start).toBeLessThan(500);
 });

@@ -125,7 +125,7 @@ export function parseTag(description: unknown): Tag | null {
 
 /** A leading session tag; `[WIP]` and other bracketed prose have no `host:` part and are not tags. */
 export const leadingTag = (text: string): string | undefined =>
-  /^\[[^\]]*:[^\]]*\]/.exec(text)?.[0];
+  /^\[[^\]:]*:[^\]]*\]/.exec(text)?.[0];
 
 /** `text` without its leading bracket, tag or not. */
 export const withoutTag = (text: unknown): string =>
