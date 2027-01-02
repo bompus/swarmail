@@ -393,13 +393,15 @@ for (const boundary of ["mail", "target"]) {
     const config = JSON.parse(readFileSync(f.config, "utf8"));
     const origin = boundary === "mail" ? config.swarmailUrl : config.target.url;
     let broken = false;
+    let killed = false;
     const sockets = new Set<Socket>();
     const stop = new AbortController();
     const proxy = createTcpServer((socket) => {
       sockets.add(socket);
       socket.on("error", (error: NodeJS.ErrnoException) => {
-        // The peer can reset the deliberately truncated response or a pending teardown write.
-        if (error.code !== "ECONNRESET") {
+        // The peer can reset the deliberately truncated response. Killing the bridge drops the request it has open, and
+        // a reply to that one fails with either code. An EPIPE before then means the bridge abandoned a live request.
+        if (error.code !== "ECONNRESET" && !(killed && error.code === "EPIPE")) {
           throw error;
         }
       });
@@ -483,6 +485,7 @@ for (const boundary of ["mail", "target"]) {
     await f.send();
     const run = f.start();
     await until(() => f.state()?.acknowledged > 0);
+    killed = true;
     run.kill();
     await run.exited;
     expect(broken).toBe(true);
