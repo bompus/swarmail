@@ -1,7 +1,10 @@
 // Measures one version of Swarmail for bench/metrics.json: `bun bench/metric.ts <checkout> <group>`. The checkout has
 // its dependencies, and its binary at BINARY. It prints an object with the number of each row of the group. Linux only.
+//   calls     the time of each tool call over HTTP, and the memory and storage of the server that answered them
 //   commands  the time to start the server, the hooks and the commands, and the memory of a waiting hook and a new server
+//   work      the processor instructions of the cases of scripts/count-case.ts
 //   sizes     what is downloaded and installed
+import { Database } from "bun:sqlite";
 import {
   existsSync,
   mkdirSync,
@@ -15,6 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Bench } from "tinybench";
+import { buildModules, countInstructions, onEachCore, TURNS } from "../scripts/lib/instructions.ts";
 
 const BINARY = "node_modules/.cache/swarmail/swarmail";
 type Values = Record<string, number>;
@@ -200,6 +204,163 @@ function valuesOf(samples: Samples): Values {
   );
 }
 
+/** The samples of one server with a new database. */
+async function callsOfOneServer(): Promise<Samples> {
+  sent = 0;
+  const server = await startServer();
+  try {
+    await fill();
+    let id = 0;
+    let key = 0;
+    const sendOne = (more?: object) => async () => {
+      id = await send([READER], more);
+    };
+    const mine = { agent_name: SENDER };
+    const paths = ["docs/a.md", "docs/b/*.md"];
+    const reserve = () => tool("file_reservation_paths", { ...mine, paths });
+    const release = () => tool("release_file_reservations", { ...mine, paths });
+    const guest = { agent_name: "SilverFox" };
+    const join = () =>
+      tool("register_agent", { program: "claude-code", model: "model", name: guest.agent_name });
+    await join();
+    let notice: Promise<Response> | undefined;
+    const quick = await times(
+      {
+        "list tools": { run: () => rpc("tools/list", {}) },
+        "send a message": { run: sendOne() },
+        "reply to a message": {
+          before: sendOne(),
+          run: () =>
+            tool("reply_message", { sender_name: READER, message_id: id, body_md: "It is done." }),
+        },
+        "read an inbox": {
+          run: () => tool("fetch_inbox", { agent_name: READER, limit: 20, mark_read: false }),
+        },
+        "read new mail of a session": {
+          before: sendOne(),
+          run: () =>
+            tool("fetch_session_inbox", {
+              project_key: undefined,
+              host: "claude",
+              session_id: sessionOf(READER),
+            }),
+          // The cases before this one leave mail too.
+          after: () => tool("fetch_inbox", { agent_name: READER, unread_only: true, limit: 50 }),
+        },
+        "mark a message as read": {
+          before: sendOne(),
+          run: () => tool("mark_message_read", { agent_name: READER, message_id: id }),
+        },
+        "acknowledge a message": {
+          before: sendOne({ ack_required: true }),
+          run: () => tool("acknowledge_message", { agent_name: READER, message_id: id }),
+        },
+        "withdraw a message": {
+          before: sendOne(),
+          run: () =>
+            tool("withdraw_message", {
+              sender_name: SENDER,
+              message_id: id,
+              idempotency_key: `withdraw-${(key += 1)}`,
+            }),
+        },
+        "list agents": { run: () => tool("list_agents", {}) },
+        "look up an agent": { run: () => tool("whois", mine) },
+        "start a session": {
+          run: () =>
+            tool("macro_start_session", {
+              project_key: undefined,
+              human_key: PROJECT,
+              program: "claude-code",
+              model: "model",
+              agent_name: READER,
+            }),
+        },
+        "retire an agent": { before: join, run: () => tool("retire_agent", guest) },
+        "renew reservations": { run: () => tool("renew_file_reservations", mine) },
+        "release paths": { before: reserve, run: release },
+        "list reservations": { run: () => tool("list_file_reservations", {}) },
+      },
+      { rounds: 4, turns: 200 },
+    );
+    const slower = await times(
+      {
+        "send a message to 20 agents": { run: () => send(AGENTS.slice(20)) },
+        "search messages": { run: () => tool("search_messages", { query: "heron", limit: 50 }) },
+        "read a thread": { run: () => tool("summarize_thread", { thread_id: "thread-7" }) },
+        "reserve paths": { run: reserve, after: release },
+      },
+      { rounds: 4, turns: 60 },
+    );
+    const wake = await times(
+      {
+        "wake a waiting session": {
+          before: async () => {
+            notice = fetch(`${base}/wait?session=${sessionOf(SLEEPER)}&timeout=30`);
+            notice.catch(() => {}); // when the case fails first
+            await Bun.sleep(2); // until the server has the request
+          },
+          run: async () => {
+            await send([SLEEPER]);
+            const response = await notice!;
+            if (response.status !== 200 || !(await response.text())) {
+              throw new Error(`The wait ended with ${response.status}.`);
+            }
+          },
+          after: () => tool("fetch_inbox", { agent_name: SLEEPER, limit: 20, mark_read: true }),
+        },
+      },
+      { rounds: 4, turns: 20 },
+    );
+    // Together over 4 MB, so that SQLite moves its log into the database in every turn.
+    const body_md = "A line of a long report, as an agent writes it.\n".repeat(4400);
+    const large = await times(
+      {
+        "send 25 messages of 200 kB": {
+          run: async () => {
+            for (let count = 0; count < 25; count++) {
+              await send([READER], { body_md });
+            }
+          },
+        },
+      },
+      { rounds: 4, turns: 1 },
+    );
+    const memory = peakMemory(server.pid);
+    const tools = Buffer.byteLength(JSON.stringify(await rpc("tools/list", {})));
+    await stopServer(server);
+    // The server leaves its last writes in the log.
+    const database = new Database(DATABASE);
+    database.run("PRAGMA wal_checkpoint(TRUNCATE)");
+    database.close();
+    return {
+      ...quick,
+      ...slower,
+      ...wake,
+      ...large,
+      "server after the calls": [memory],
+      "database after the calls": [statSync(DATABASE).size / 1e6],
+      "tool list that an agent loads": [tools / 1e3],
+    };
+  } finally {
+    await stopServer(server);
+  }
+}
+
+/** Two starts of the same server differ more than two rounds of calls to one. */
+async function calls(): Promise<Values> {
+  const samples: Samples = {};
+  for (let server = 0; server < 4; server++) {
+    for (const [name, all] of Object.entries(await callsOfOneServer())) {
+      (samples[name] ??= []).push(...all);
+    }
+    for (const end of ["", "-wal", "-shm"]) {
+      rmSync(`${DATABASE}${end}`, { force: true });
+    }
+  }
+  return valuesOf(samples);
+}
+
 /** Runs a command to its end, with `input` as standard input. */
 async function command(argv: string[], input = "", more: object = {}): Promise<string> {
   const child = Bun.spawn(argv, {
@@ -328,6 +489,36 @@ async function commands(): Promise<Values> {
   }
 }
 
+/** Starting Bun and preparing the case is left out. */
+async function instructions(): Promise<Values> {
+  const dist = join(work, "dist");
+  await buildModules(checkout, dist);
+  const counts = Object.entries(TURNS).map(([name, turns]) => ({
+    name,
+    turns,
+    all: [] as number[],
+    start: [] as number[],
+  }));
+  await onEachCore(
+    counts
+      .flatMap((it) => Array.from({ length: 4 }, () => it))
+      .flatMap((it) => [
+        async (core) => {
+          it.all.push(await countInstructions(dist, it.name, it.turns, core));
+        },
+        async (core) => {
+          it.start.push(await countInstructions(dist, it.name, 0, core));
+        },
+      ]),
+  );
+  return Object.fromEntries(
+    counts.map(({ name, turns, all, start }) => [
+      name,
+      (Math.min(...all) - Math.min(...start)) / turns / 1e6,
+    ]),
+  );
+}
+
 async function sizes(): Promise<Values> {
   const relay = join(checkout, "packages/mcp-relay");
   // npm also packs it for the release.
@@ -343,7 +534,9 @@ async function sizes(): Promise<Values> {
 }
 
 const GROUPS: Readonly<Record<string, () => Promise<Values>>> = {
+  calls,
   commands,
+  work: instructions,
   sizes,
 };
 try {
