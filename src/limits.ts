@@ -1,5 +1,6 @@
 // How much one request may name. Each limit is far above what sessions send, and keeps one call from holding up the rest.
 import { unreservable } from "./glob.ts";
+import { onePath } from "./path-spelling.ts";
 import { list, ToolError } from "./store.ts";
 
 /** Most paths one reservation request takes. */
@@ -33,7 +34,7 @@ export function eachOnce(names: unknown): string[] {
 
 /** The paths of a reservation request, each once. */
 export function requestedPaths(value: unknown): string[] {
-  const paths = [...new Set(list(value))];
+  const paths = [...new Set(list(value).map(onePath))];
   atMost(paths.length, MAX_PATHS, "paths", "paths");
   if (paths.length === 0 || paths.some(unreservable)) {
     throw new ToolError("INVALID_ARGUMENT", "paths needs non-empty paths up to 1024 characters", {

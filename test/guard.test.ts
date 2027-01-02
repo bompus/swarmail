@@ -75,6 +75,7 @@ beforeAll(() => {
   env = { SWARMAIL_DB: dbPath, XDG_STATE_HOME: join(dir, "state") };
   reserve("GreenLake", "src/*.ts");
   reserve("GreenLake", "docs/");
+  reserve("GreenLake", "./lib//a.ts");
   reserve("BlueRiver", "shared.md", { exclusive: 0 });
   reserve("BlueRiver", "old.md", { ttl: -1 });
   reserve("BlueRiver", "gone.md", { released: nowUs() });
@@ -86,6 +87,9 @@ test("blocks a commit touching another agent's exclusive reservation, by glob or
   expect(guard("pre-commit", "", env, repo)).toBe(1);
   git("reset", "-q");
   stage("docs/guide.md");
+  expect(guard("pre-commit", "", env, repo)).toBe(1);
+  git("reset", "-q");
+  stage("lib/a.ts");
   expect(guard("pre-commit", "", env, repo)).toBe(1);
   git("reset", "-q");
 });

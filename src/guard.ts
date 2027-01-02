@@ -9,6 +9,7 @@ import { nowUs } from "./db.ts";
 import { projectFor } from "./checkout.ts";
 import { callTool } from "./client.ts";
 import { covers } from "./glob.ts";
+import { onePath } from "./path-spelling.ts";
 import { selfNames } from "./registry.ts";
 
 interface Reservation {
@@ -133,7 +134,7 @@ export function guard(
   const conflicts: string[] = [];
   for (const path of changedPaths(hook, stdin, cwd)) {
     for (const r of foreign) {
-      if (covers(r.path_pattern, path)) {
+      if (covers(onePath(r.path_pattern), path)) {
         conflicts.push(`  ${path}  (${r.path_pattern}, held by ${r.agent})`);
       }
     }

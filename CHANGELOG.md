@@ -10,6 +10,10 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - A recipient named twice in one list is stored once, and a reservation conflict names up to 10 holders.
 - Comparing reserved paths is faster, most of all for paths without wildcards.
 
+### Fixed
+
+- `./src/a.ts`, `src//a.ts` and `src/a.ts` are the same reservation. Two sessions could each reserve one of them, and the commit guard missed the first two.
+
 ## 0.12.1 - 2027-01-02
 
 ### Added

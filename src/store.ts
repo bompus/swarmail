@@ -8,6 +8,7 @@ import { primaryCheckout, worktreeRoot } from "./checkout.ts";
 import * as repositories from "./repository-projects.ts";
 import { overlaps, requestBudget } from "./glob.ts";
 import { locations } from "./location.ts";
+import { onePath } from "./path-spelling.ts";
 import { findProject, trimKey } from "./project-key.ts";
 import {
   identity,
@@ -897,13 +898,15 @@ export class MailStore {
       );
   }
 
+  /** With each path in its one spelling, also where an earlier version stored another. */
   activeReservations(projectId: number, now: number) {
     return this.db
       .query<Row, [number, number]>(
         `SELECT f.*, a.name AS agent FROM file_reservations f JOIN agents a ON a.id = f.agent_id
      WHERE f.project_id = ? AND f.released_ts IS NULL AND f.expires_ts > ?`,
       )
-      .all(projectId, now);
+      .all(projectId, now)
+      .map((r): Row => ({ ...r, path_pattern: onePath(r.path_pattern) }));
   }
 
   reserve(p: Project, who: Agent, a: Args, ttlField = "ttl_seconds") {
@@ -957,7 +960,7 @@ export class MailStore {
             .get(p.id, who.id, path, exclusive ? 1 : 0, a.reason ?? "", now, expires)!;
       granted.push({
         id: row.id,
-        path_pattern: row.path_pattern,
+        path_pattern: path,
         exclusive: !!row.exclusive,
         reason: row.reason,
         expires_ts: iso(row.expires_ts),
@@ -967,7 +970,7 @@ export class MailStore {
   }
 
   ownActive(p: Project, who: Agent, a: Args) {
-    const paths = new Set(list(a.paths)),
+    const paths = new Set(list(a.paths).map(onePath)),
       ids = new Set(list(a.file_reservation_ids).map(Number));
     return this.activeReservations(p.id, nowUs()).filter(
       (r) =>
@@ -977,11 +980,8 @@ export class MailStore {
     );
   }
 
-  setExpiry(reservationId: number, expiresTs: number): void {
-    this.db.run("UPDATE file_reservations SET expires_ts = ? WHERE id = ?", [
-      expiresTs,
-      reservationId,
-    ]);
+  setExpiry(id: number, expiresTs: number): void {
+    this.db.run("UPDATE file_reservations SET expires_ts = ? WHERE id = ?", [expiresTs, id]);
   }
 
   release(reservationId: number, now: number): void {
