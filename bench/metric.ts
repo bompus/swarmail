@@ -324,7 +324,8 @@ async function commands(): Promise<Values> {
 async function sizes(): Promise<Values> {
   const relay = join(checkout, "packages/mcp-relay");
   // npm also packs it for the release.
-  const packed = Bun.spawnSync(["npm", "pack", "--dry-run", "--json"], { cwd: relay });
+  const pack = ["npm", "pack", "--dry-run", "--json", "--ignore-scripts"];
+  const packed = Bun.spawnSync(pack, { cwd: relay, env });
   if (!packed.success) {
     throw new Error(`The npm package could not be packed: ${packed.stderr}`);
   }
@@ -343,6 +344,10 @@ try {
   const measure = GROUPS[group];
   if (!given || !measure) {
     throw new Error(`usage: bun bench/metric.ts <checkout> <${Object.keys(GROUPS).join("|")}>`);
+  }
+  const build = await import(join(checkout, "scripts/build.ts"));
+  if (build.binarySource(binary) !== build.sourceHash()) {
+    throw new Error(`${binary} is missing or from other code: build it again.`);
   }
   console.log(JSON.stringify(await measure()));
 } finally {
