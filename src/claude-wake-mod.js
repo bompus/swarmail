@@ -39,6 +39,9 @@ const ERROR_MS = 3000;
 // How often a held hint checks whether the turn has ended.
 const HELD_MS = 1000;
 
+// What the session is told, always in these words. It is INBOX_NOTICE of wake.ts, which this file cannot import.
+const INBOX_NOTICE = "Swarmail: run swarmail inbox --session.";
+
 // One module runs per session, so its state is the session's. `busy`: a main-loop turn is running. `held`: the hint
 // the server offered and this mod has not delivered yet, { hint, eventId, sid, submitting }; no wait runs while one is held.
 let busy = false;
@@ -167,7 +170,7 @@ async function wait($) {
       // Without a cursor the next wait can't acknowledge this hint.
       return ERROR_MS;
     }
-    held = { hint: res.text.trim(), eventId, sid };
+    held = { hint: INBOX_NOTICE, eventId, sid };
   }
   if (res.status === 200 || res.status === 204) {
     return 0;

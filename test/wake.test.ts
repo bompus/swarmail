@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { processIdentity } from "../src/proc.ts";
 import { createServer } from "../src/server.ts";
-import { createWaiters } from "../src/wake.ts";
+import { createWaiters, INBOX_NOTICE } from "../src/wake.ts";
 
 type WakeOffer = Exclude<
   Awaited<ReturnType<ReturnType<typeof createWaiters>["wait"]>>,
@@ -548,8 +548,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       });
       try {
         expect(await waiting.exited).toBe(0);
-        expect(JSON.parse(await new Response(waiting.stdout).text()).followup_message).toContain(
-          "for PinkFox in /w/project",
+        expect(JSON.parse(await new Response(waiting.stdout).text()).followup_message).toBe(
+          INBOX_NOTICE,
         );
         expect(waits).toHaveLength(2);
       } finally {

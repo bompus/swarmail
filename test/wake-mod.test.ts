@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { register } from "../src/claude-wake-mod.js";
 import type { Handler, ModApi, ModEvent } from "../src/claude-wake-mod.js";
+import { INBOX_NOTICE } from "../src/wake.ts";
 
 type Response = { status: number; text: string; headers?: Record<string, string> };
 
@@ -103,7 +104,7 @@ test("waits once the session is registered, and starts a turn with the hint when
   expect(await s.tick()).toBe(0);
   expect(s.state.fetched[0]).toContain("/wait?session=s-1&timeout=25&after=0");
   expect(await s.tick()).toBe(0);
-  expect(s.state.submitted).toEqual(["Swarmail: 1 new message"]);
+  expect(s.state.submitted).toEqual([INBOX_NOTICE]);
   // The next wait acknowledges the delivered hint.
   await s.tick();
   expect(s.state.fetched[1]).toEndWith("&after=7");
@@ -156,7 +157,7 @@ test("a prompt that fails to submit is offered again after the error pause", asy
   expect(await s.tick()).toBe(3000);
   expect(s.state.submitted).toEqual([]);
   expect(await s.tick()).toBe(0);
-  expect(s.state.submitted).toEqual(["Swarmail: 1 new message"]);
+  expect(s.state.submitted).toEqual([INBOX_NOTICE]);
   await s.tick();
   expect(s.state.fetched.at(-1)).toEndWith("&after=7");
 });
@@ -184,7 +185,7 @@ test("a hint that arrives mid-turn goes with the next main-loop tool result, not
   expect(await s.toolCall({ tool: "Bash" }, { result: "ok", ref: 2, context: ["x"] })).toEqual({
     result: "ok",
     ref: 2,
-    context: ["x", "Swarmail: 1 new message"],
+    context: ["x", INBOX_NOTICE],
   });
   // Delivered once: the next call passes through and the next wait acknowledges it.
   const plain = { result: "ok", ref: 3 };
@@ -204,7 +205,7 @@ test("a hint still held when the main-loop turn ends starts the next turn", asyn
   expect(await s.tick()).toBe(1000);
   await s.turnComplete();
   await s.tick();
-  expect(s.state.submitted).toEqual(["Swarmail: 1 new message"]);
+  expect(s.state.submitted).toEqual([INBOX_NOTICE]);
 });
 
 test("pauses after an error or a replaced wait, and starts over when the server forgot its offer", async () => {
@@ -326,7 +327,7 @@ test("held hints survive inactive lifecycle and deliver after reopen without ear
   expect(s.state.submitted).toEqual([]);
   s.state.eligible = true;
   expect(await s.tick()).toBe(0);
-  expect(s.state.submitted).toEqual(["Swarmail: 1 new message"]);
+  expect(s.state.submitted).toEqual([INBOX_NOTICE]);
   await s.tick();
   expect(s.state.fetched.at(-1)).toEndWith("after=42");
 });

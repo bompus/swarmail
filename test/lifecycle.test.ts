@@ -7,7 +7,7 @@ import { Lifecycle, sessionEligible, type LifecycleConfig } from "../src/lifecyc
 import type { Args, Row } from "../src/store.ts";
 import { createTools } from "../src/tools.ts";
 import { createServer } from "../src/server.ts";
-import { createWaiters } from "../src/wake.ts";
+import { createWaiters, INBOX_NOTICE } from "../src/wake.ts";
 import { openHookDelivery } from "../src/hook-delivery.ts";
 import { BridgeError, sendT3Command } from "../src/wake-target.ts";
 import { testScratch } from "./fixtures/test-scratch.ts";
@@ -660,7 +660,7 @@ test("a held native hook offer does not consume its cursor before final lifecycl
     }),
   ).rejects.toThrow("held");
   expect(hook.query()).toEndWith("after=0");
-  expect(await hook.receive(response(), async () => {})).toContain("Fetch all");
+  expect(await hook.receive(response(), async () => {})).toBe(INBOX_NOTICE);
   expect(hook.query()).toEndWith("after=42");
 });
 

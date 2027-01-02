@@ -1,5 +1,5 @@
 // The wake hook, `swarmail hook wake <claude|cursor> [seconds]`: long-polls the server's /wait for mail to the agents
-// registered under this session (wake.ts), then wakes the session with a one-line hint naming recipients and senders.
+// registered under this session (wake.ts), then wakes the session with one fixed line that says to read its inbox.
 //   claude: Stop hook with "asyncRewake": true; exit 2 with the hint on stderr starts a turn. The same hook on
 //     PostToolUse re-arms the wait mid-turn after a hint used it up; exit 2 there queues the hint into the running turn.
 //     While it waits, $XDG_STATE_HOME/swarmail-wake/<session> holds its PID and, on the next line, its start time,
@@ -11,7 +11,7 @@
 import { ensureWakeEligible } from "./wake-lifecycle.ts";
 import { openHookDelivery } from "./hook-delivery.ts";
 import { updateHint } from "./updates.ts";
-import { SESSION_RE } from "./wake.ts";
+import { INBOX_NOTICE, SESSION_RE } from "./wake.ts";
 import { authHeaders, stateHome, wakeUrl } from "./paths.ts";
 import {
   BridgeError,
@@ -179,9 +179,9 @@ async function receiveHint(
   if (delivery) {
     return delivery.receive(response, guard);
   }
-  const hint = (await response.text()).trim();
+  const offered = (await response.text()).trim() !== "";
   await guard();
-  return hint;
+  return offered ? INBOX_NOTICE : "";
 }
 
 /**

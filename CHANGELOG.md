@@ -9,6 +9,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - One reservation request takes at most 500 paths, its reason at most 4000 characters, one message at most 100 recipients and one search at most 200 words. A request over a limit is refused with the field and the limit.
 - A recipient named twice in one list is stored once, and a reservation conflict names up to 10 holders.
 - Comparing reserved paths is faster, most of all for paths without wildcards.
+- A woken session always gets the same one-line notice, also from an older server.
 
 ### Fixed
 

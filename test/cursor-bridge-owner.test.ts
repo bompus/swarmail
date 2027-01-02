@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { INBOX_NOTICE } from "../src/wake.ts";
 
 test("Cursor hooks leave a settled automatic T3 registration to its bridge and keep the native hook for every other registration", async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
@@ -94,10 +95,10 @@ test("Cursor hooks leave a settled automatic T3 registration to its bridge and k
           output: owned
             ? {}
             : mode === "wake"
-              ? { followup_message: "Swarmail: fixture mail" }
+              ? { followup_message: INBOX_NOTICE }
               : typeof state !== "string" && state.ended
                 ? {}
-                : { additional_context: "Swarmail: fixture mail" },
+                : { additional_context: INBOX_NOTICE },
           requests:
             owned || (mode === "context" && typeof state !== "string" && state.ended)
               ? 0

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { INBOX_NOTICE } from "./wake.ts";
 import {
   BridgeError,
   TargetAuthenticationError,
@@ -202,7 +203,8 @@ export async function waitForOffer(
   ) {
     throw new BridgeError("Swarmail server does not support explicit wake acknowledgements");
   }
-  return { eventId, hint };
+  // The server says that there is mail; what the session is told is always the same sentence.
+  return { eventId, hint: INBOX_NOTICE };
 }
 
 /** Read current mailbox identities without replacing the long poll or acknowledging an offer. */

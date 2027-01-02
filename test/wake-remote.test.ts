@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { httpWait } from "../src/canary.ts";
 import { createServer } from "../src/server.ts";
 import { lifecycleReconciliation } from "../src/wake-auto-t3.ts";
-import { createWaiters } from "../src/wake.ts";
+import { createWaiters, INBOX_NOTICE } from "../src/wake.ts";
 import { contextHook } from "../src/wake-hook.ts";
 import { ensureWakeEligible } from "../src/wake-lifecycle.ts";
 import { peekUnreadMailboxes, waitForOffer } from "../src/wake-state.ts";
@@ -92,6 +92,26 @@ const send = () =>
     body_md: "b",
     notification_policy: "wake",
   });
+
+test("a bridge passes on the fixed notice, whatever words an offer comes with", async () => {
+  const older = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () =>
+      new Response("Swarmail: 1 new message for GreenCastle.", {
+        headers: { "x-swarmail-event-id": "3" },
+      }),
+  });
+  try {
+    const config = { swarmailUrl: `http://127.0.0.1:${older.port}`, target: { id: "s-1" } };
+    expect(await waitForOffer(config, 0, new AbortController().signal)).toEqual({
+      eventId: 3,
+      hint: INBOX_NOTICE,
+    });
+  } finally {
+    await older.stop(true);
+  }
+});
 
 test("the wake client calls send the token to a server on another machine", async () => {
   const signal = new AbortController().signal;

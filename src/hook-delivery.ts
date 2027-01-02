@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { stateHome } from "./paths.ts";
+import { INBOX_NOTICE } from "./wake.ts";
 
 export function openHookDelivery(sid: string, env: NodeJS.ProcessEnv) {
   const dir = join(stateHome(env), "swarmail-context");
@@ -30,7 +31,7 @@ export function openHookDelivery(sid: string, env: NodeJS.ProcessEnv) {
       }
       await guard?.();
       // Concurrent context and Stop hooks can receive the same offer; only one claims its output.
-      return claim.get(id) ? hint : "";
+      return claim.get(id) ? INBOX_NOTICE : "";
     },
     close: () => db.close(),
   };
