@@ -129,3 +129,8 @@ against a server running natively on Windows, Cursor waking on mail, the logon
 task starting a server at a real logon, and the `swarmail` command and hooks
 against a server on another machine. If something fails there,
 please open an issue.
+
+With a local server, the commit guard and `swarmail who` find a project only
+under the spelling it was registered with. The hooks register a checkout as
+Windows writes it, such as `C:\work\repo`; use that spelling as `project_key`
+too, not `c:/work/repo`.
