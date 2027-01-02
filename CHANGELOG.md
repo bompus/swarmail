@@ -19,6 +19,8 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - `swarmail overdue` stops a `SWARMAIL_NOTIFY` command that is still running after 30 seconds and sends the report again on the next run. Such a command used to block every later check.
 - Automatic reminders wake recipients in T3 threads, skip closed T3 threads and no longer count as the original sender's activity.
 - An interrupted `swarmail overdue` run no longer loses its record of what it sent, and its reports quote project paths that contain spaces.
+- `swarmail canary` runs in different state directories no longer share a wake session, and overlapping runs take turns. Either could make a run fail while mail was arriving.
+- Canary agents no longer join the roster of a Git checkout that holds the state directory, and `swarmail overdue` ignores canary mail. The first run after the update registers two new agents.
 
 ## 0.12.0 - 2026-12-23
 

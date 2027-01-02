@@ -7,6 +7,7 @@ import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { CANARY_PROGRAM } from "./canary.ts";
 import { renameOver } from "./files.ts";
 import { call as mcpCall } from "./mail.ts";
 import { databasePath, isLoopbackUrl, stateHome, swarmailUrl } from "./paths.ts";
@@ -60,6 +61,7 @@ export function overdueRows(
            FROM message_recipients r JOIN messages m ON m.id = r.message_id JOIN agents a ON a.id = r.agent_id
            JOIN agents s ON s.id = m.sender_id JOIN projects p ON p.id = m.project_id
           WHERE m.ack_required = 1 AND r.ack_ts IS NULL AND a.retired_at IS NULL AND NOT ${closed("a")} ${live}
+            AND a.program <> '${CANARY_PROGRAM}' -- a missed canary fails its own run
             AND m.created_ts < ?1 AND m.created_ts > ?2
           ORDER BY m.id`,
       )

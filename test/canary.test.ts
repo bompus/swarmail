@@ -1,9 +1,12 @@
+import { Database } from "bun:sqlite";
 import { afterAll, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { canary, httpWait, roundTrip } from "../src/canary.ts";
 import { call } from "../src/mail.ts";
+import { overdueRows } from "../src/overdue.ts";
 import { createServer } from "../src/server.ts";
 import { INBOX_NOTICE } from "../src/wake.ts";
 
@@ -36,17 +39,102 @@ test("a run through the server passes, logs a line and keeps its agents", async 
   expect(lines.map((l) => l.ok)).toEqual([true, true]);
   expect(lines[1].wake_ms).toBeLessThan(2000);
   const names = JSON.parse(readFileSync(join(state, "agents.json"), "utf8"));
-  const roster = await call(env, "list_agents", { project_key: state });
+  const roster = await call(env, "list_agents", { project_key: `swarmail-canary:${names.id}` });
   expect(roster.map((a: { name: string }) => a.name).sort()).toEqual(
     [names.receiver, names.sender].sort(),
   );
 });
 
+const silent = async <T>(run: () => Promise<T>): Promise<T> => {
+  const spies = (["log", "error"] as const).map((m) =>
+    spyOn(console, m).mockImplementation(() => {}),
+  );
+  try {
+    return await run();
+  } finally {
+    spies.forEach((spy) => spy.mockRestore());
+  }
+};
+
+test("unread mail left by one state directory's canary does not disturb another's", async () => {
+  const other = { ...env, XDG_STATE_HOME: join(dir, "other-state") };
+  await silent(async () => {
+    expect(await canary(env)).toBe(0);
+    expect(await canary(other)).toBe(0);
+    const { id, sender, receiver } = JSON.parse(
+      readFileSync(join(env.XDG_STATE_HOME, "swarmail-canary", "agents.json"), "utf8"),
+    );
+    await call(env, "send_message", {
+      project_key: `swarmail-canary:${id}`,
+      sender_name: sender,
+      to: [receiver],
+      subject: "left unread",
+      body_md: "b",
+      ack_required: true,
+    });
+    expect(await canary(other)).toBe(0);
+    expect(await canary(other)).toBe(0);
+  });
+}, 60_000);
+
+test("a canary whose state directory is inside a Git checkout stays out of that project", async () => {
+  const home = join(dir, "git-home");
+  mkdirSync(home);
+  spawnSync("git", ["init", "-q"], { cwd: home });
+  await call(env, "ensure_project", { human_key: home });
+  await silent(async () =>
+    expect(await canary({ ...env, XDG_STATE_HOME: join(home, ".local", "state") })).toBe(0),
+  );
+  expect(await call(env, "list_agents", { project_key: home })).toEqual([]);
+});
+
+test("overlapping runs take turns instead of replacing each other's wait", async () => {
+  const shared = { ...env, XDG_STATE_HOME: join(dir, "overlap") };
+  await silent(async () => {
+    expect(await canary(shared)).toBe(0); // saves the id, so the runs below share one wake session
+    expect(await Promise.all([canary(shared), canary(shared), canary(shared)])).toEqual([0, 0, 0]);
+  });
+});
+
+test("a run that cannot get its turn fails and says why", async () => {
+  const state = { ...env, XDG_STATE_HOME: join(dir, "held") };
+  const folder = join(state.XDG_STATE_HOME, "swarmail-canary");
+  mkdirSync(folder, { recursive: true });
+  const holder = new Database(join(folder, "lock.sqlite3"), { create: true });
+  holder.run("BEGIN EXCLUSIVE");
+  try {
+    await expect(canary(state, 50)).rejects.toThrow("another canary run");
+  } finally {
+    holder.close();
+  }
+  await silent(async () => expect(await canary(state, 50)).toBe(0));
+});
+
+test("names saved by an earlier version, without an id, are replaced", async () => {
+  const state = { ...env, XDG_STATE_HOME: join(dir, "upgraded") };
+  const folder = join(state.XDG_STATE_HOME, "swarmail-canary");
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, "agents.json");
+  writeFileSync(path, JSON.stringify({ sender: "OldSender", receiver: "OldReceiver" }));
+  await silent(async () => expect(await canary(state)).toBe(0));
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  expect(saved.id).toBeString();
+  expect(saved.sender).not.toBe("OldSender");
+});
+
+test("the deadline check leaves a missed canary message to the canary's own report", async () => {
+  await roundTrip(
+    { id: "missed" },
+    (name, args) => call(env, name, args),
+    async () => null,
+  );
+  const rows = overdueRows(join(dir, "mail.sqlite3"), 0, 24, Date.now() + 1000);
+  expect(rows.filter((r) => r.subject.startsWith("canary "))).toEqual([]);
+});
+
 test("a wait that never hints fails the run and names the message", async () => {
-  const project = join(env.XDG_STATE_HOME, "swarmail-canary");
   const { result } = await roundTrip(
-    project,
-    {},
+    { id: "no-hint" },
     (name, args) => call(env, name, args),
     async () => null,
   );
@@ -90,8 +178,7 @@ test("a trailing slash in SWARMAIL_WAKE_URL still reaches /wait", async () => {
 // A server stub that wakes the receiver and accepts every call, so each check after the wake can fail on its own.
 const stub = ({ inbox, receipt }: { inbox: { id: number }[]; receipt: Record<string, unknown> }) =>
   roundTrip(
-    "/canary-stub",
-    {},
+    { id: "stub" },
     async (name, args) => {
       if (name === "register_agent") {
         return {

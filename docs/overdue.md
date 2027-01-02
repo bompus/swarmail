@@ -9,7 +9,7 @@ deadline has passed, does two things:
 2. If the mail is still unacknowledged one deadline after the reminder, or no reminder could be sent, it reports the
    problem to the operator once.
 
-Retired recipients, withdrawn deliveries, acknowledged mail and mail older than the window are left alone. So are
+Retired recipients, [canary](canary.md) mail, withdrawn deliveries, acknowledged mail and mail older than the window are left alone. So are
 recipients whose T3 thread is settled, archived or deleted, when the server follows T3's thread states
 ([`SWARMAIL_T3_LIFECYCLE`](wake-bridges.md#local-t3-lifecycle)). Mail that passes the window's edge before its second deadline is not
 escalated. The command runs once and exits; run it from a timer. Every 10 minutes works.
