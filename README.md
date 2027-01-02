@@ -201,13 +201,12 @@ Of five local agent-mail servers called over MCP on HTTP, Swarmail had the lowes
 latency, idle memory, idle CPU and startup time.
 The servers shared one computer and ran one small workload (40 agents, 1,560 messages by the end).
 
-Measured on 2026-12-22 at
-[`98545a7`](https://github.com/bompus/swarmail/tree/98545a75b6bd86d087d40071ab75270f1367e049).
-These results were measured on 0.11.1 and have not been remeasured for any later release.
+Measured on 2027-01-02 at
+[`80d6229`](https://github.com/bompus/swarmail/tree/80d6229e65de6a76db732d587eeb87a71a88d08e).
 
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/benchmark-dark.svg?v=3">
-<img src="docs/benchmark-light.svg?v=4" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.052 ms, agentbus 1.0 ms, Project Relay 1.1 ms, mcp_agent_mail_rust 13 ms, mcp_agent_mail 52 ms. Search p50: Swarmail 0.18 ms, mcp_agent_mail 7.0 ms, mcp_agent_mail_rust 24 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 40 ms, Project Relay 111 ms, mcp_agent_mail_rust 202 ms, agentbus 333 ms, mcp_agent_mail 0.76 s. Idle memory: Swarmail 30 MiB, agentbus 89 MiB, Project Relay 103 MiB, mcp_agent_mail 165 MiB, mcp_agent_mail_rust 267 MiB." width="100%">
+<source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/swarmail/HEAD/docs/benchmark-dark.svg?v=5">
+<img src="docs/benchmark-light.svg?v=5" alt="Bar charts sorted from best to worst for each metric. Send p50: Swarmail 0.058 ms, agentbus 1.0 ms, Project Relay 1.1 ms, mcp_agent_mail_rust 14 ms, mcp_agent_mail 55 ms. Search p50: Swarmail 0.21 ms, mcp_agent_mail_rust 6.9 ms, mcp_agent_mail 7.2 ms; agentbus and Project Relay have no search tool. Startup: Swarmail 28 ms, Project Relay 100 ms, mcp_agent_mail_rust 187 ms, agentbus 318 ms, mcp_agent_mail 0.75 s. Idle memory: Swarmail 29 MiB, agentbus 86 MiB, Project Relay 103 MiB, mcp_agent_mail 165 MiB, mcp_agent_mail_rust 182 MiB." width="100%">
 </picture>
 
 Rows run from the lowest send latency to the highest. Arrows show which direction is
@@ -215,14 +214,14 @@ better.
 
 | Server              | Send p50, ms ↓ | Search p50, ms ↓ | Sends/s, 8 clients ↑ | Idle memory, MiB ↓ | Idle CPU, ms/min ↓ | Startup, ms ↓ |
 | :------------------ | -------------: | ---------------: | -------------------: | -----------------: | -----------------: | ------------: |
-| **Swarmail**        |      **0.052** |         **0.18** |           **14,100** |             **30** |             **10** |        **40** |
-| agentbus            |            1.0 |                — |                1,400 |                 89 |                 50 |           333 |
-| Project Relay       |            1.1 |                — |                1,200 |                103 |                 30 |           111 |
-| mcp_agent_mail_rust |             13 |               24 |                  275 |                267 |                120 |           202 |
-| mcp_agent_mail      |             52 |              7.0 |                   13 |                165 |                 40 |           760 |
+| **Swarmail**        |      **0.058** |         **0.21** |           **13,300** |             **29** |             **10** |        **28** |
+| agentbus            |            1.0 |                — |                1,500 |                 86 |                 50 |           318 |
+| Project Relay       |            1.1 |                — |                1,200 |                103 |                 30 |           100 |
+| mcp_agent_mail_rust |             14 |              6.9 |                  258 |                182 |                120 |           187 |
+| mcp_agent_mail      |             55 |              7.2 |                   13 |                165 |                 50 |           755 |
 
-A dash means no search tool. mcp_agent_mail_rust searched in 7.2 ms in one round
-and 24 ms in the other two. mcp_agent_mail commits each send to a Git archive
+A dash means no search tool. mcp_agent_mail_rust searched in 25 ms in one round
+and about 7 ms in the other two. mcp_agent_mail commits each send to a Git archive
 before it returns, and agentbus and Project Relay sync each send to disk, which
 Swarmail does not do by default. These numbers don't compare durability.
 [Benchmarks](docs/benchmarks.md) has the server versions, the method, every round and a

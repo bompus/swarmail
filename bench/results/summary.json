@@ -1,190 +1,190 @@
 {
   "comparison": {
-    "measuredDate": "2026-12-22",
-    "release": "0.11.1",
-    "commit": "98545a75b6bd86d087d40071ab75270f1367e049",
-    "commitShort": "98545a7",
+    "measuredDate": "2027-01-02",
+    "release": "0.12.1",
+    "commit": "80d6229e65de6a76db732d587eeb87a71a88d08e",
+    "commitShort": "80d6229",
     "runtime": "Bun 1.5.0",
     "workload": {
       "agents": 40,
       "seedMessages": 250,
       "finalMessages": 1560
     },
-    "rpsRoundVariationPct": 46,
+    "rpsRoundVariationPct": 43,
     "hyperfineWrapperMs": {
-      "mean": 4.6,
+      "mean": 5,
       "sd": 0.2,
-      "min": 4.3,
-      "max": 5.1
+      "min": 4.7,
+      "max": 5.5
     },
     "servers": {
       "swarmail": {
         "benchName": "Swarmail",
         "inReadmeCharts": true,
         "startupHyperfineMs": {
-          "mean": 40.2,
-          "sd": 0.6,
-          "min": 39.1,
-          "max": 41.8
+          "mean": 28.3,
+          "sd": 0.5,
+          "min": 27.2,
+          "max": 29.2
         },
-        "readyInProcessMs": 11.63254,
-        "idleMemoryMiB": 30.17188,
+        "readyInProcessMs": 11.23708,
+        "idleMemoryMiB": 29.46094,
         "idleCpuMsPerMin": 10,
-        "seedLoadMs": 32.32702,
+        "seedLoadMs": 34.91925,
         "latencyMs": {
-          "send": 0.0522795,
-          "fetch": 0.080232,
-          "list": 0.0937525,
-          "search": 0.1826855
+          "send": 0.057918,
+          "fetch": 0.069727,
+          "list": 0.0904455,
+          "search": 0.205597
         },
         "throughputRps": {
-          "send": 14084.48,
-          "fetch": 18312.68,
-          "list": 16066.22,
-          "search": 6682.564
+          "send": 13309.79,
+          "fetch": 20260.09,
+          "list": 15401.23,
+          "search": 6671.508
         },
-        "timedCpuSec": 0.42,
-        "peakMemoryMiB": 66.71094
+        "timedCpuSec": 0.44,
+        "peakMemoryMiB": 63.71484
       },
       "agentbus": {
         "benchName": "agentbus",
         "inReadmeCharts": true,
         "startupHyperfineMs": {
-          "mean": 333.4,
-          "sd": 5.2,
-          "min": 323.2,
-          "max": 342.3
+          "mean": 318,
+          "sd": 3.1,
+          "min": 310.7,
+          "max": 323.2
         },
-        "readyInProcessMs": 298.0929,
-        "idleMemoryMiB": 89.125,
+        "readyInProcessMs": 304.3719,
+        "idleMemoryMiB": 86.13281,
         "idleCpuMsPerMin": 50,
-        "seedLoadMs": 274.2794,
+        "seedLoadMs": 276.5229,
         "latencyMs": {
-          "send": 1.035016,
-          "fetch": 0.8171395,
-          "list": 0.763373,
+          "send": 1.022506,
+          "fetch": 0.797385,
+          "list": 0.679709,
           "search": null
         },
         "throughputRps": {
-          "send": 1443.911,
-          "fetch": 1616.95,
-          "list": 1724.786,
+          "send": 1457.107,
+          "fetch": 1704.313,
+          "list": 1689.364,
           "search": null
         },
         "timedCpuSec": 2.35,
-        "peakMemoryMiB": 101.7578
+        "peakMemoryMiB": 99.20313
       },
       "agent-inbox": {
         "benchName": "agent-inbox*",
         "inReadmeCharts": false,
         "startupHyperfineMs": {
-          "mean": 216.4,
-          "sd": 3.7,
-          "min": 209,
-          "max": 223.4
+          "mean": 204.6,
+          "sd": 2.5,
+          "min": 201.7,
+          "max": 210.9
         },
-        "readyInProcessMs": 215.2279,
-        "idleMemoryMiB": 65.98438,
-        "idleCpuMsPerMin": 60,
-        "seedLoadMs": 337.0009,
+        "readyInProcessMs": 185.9962,
+        "idleMemoryMiB": 63.76563,
+        "idleCpuMsPerMin": 50,
+        "seedLoadMs": 264.8245,
         "latencyMs": {
-          "send": 0.7744125,
-          "fetch": 2.125075,
-          "list": 0.59024,
-          "search": 2.407805
+          "send": 0.687432,
+          "fetch": 2.127477,
+          "list": 0.4975285,
+          "search": 2.022368
         },
         "throughputRps": {
-          "send": 1959.373,
-          "fetch": 299.0962,
-          "list": 2502.815,
-          "search": 337.7572
+          "send": 1925.506,
+          "fetch": 297.2212,
+          "list": 2504.325,
+          "search": 333.0269
         },
-        "timedCpuSec": 8.85,
-        "peakMemoryMiB": 120.7852
+        "timedCpuSec": 8.91,
+        "peakMemoryMiB": 118.1523
       },
       "mcp_agent_mail": {
         "benchName": "mcp_agent_mail",
         "inReadmeCharts": true,
         "startupHyperfineMs": {
-          "mean": 760.2,
-          "sd": 12.6,
-          "min": 747,
-          "max": 801.1
+          "mean": 754.6,
+          "sd": 11.6,
+          "min": 736.5,
+          "max": 783.9
         },
-        "readyInProcessMs": 750.0821,
-        "idleMemoryMiB": 165.3672,
-        "idleCpuMsPerMin": 40,
-        "seedLoadMs": 11298.62,
+        "readyInProcessMs": 738.8073,
+        "idleMemoryMiB": 165.3047,
+        "idleCpuMsPerMin": 50,
+        "seedLoadMs": 11727.48,
         "latencyMs": {
-          "send": 52.39835,
-          "fetch": 15.36894,
-          "list": 2.41862,
-          "search": 6.950028
+          "send": 55.4614,
+          "fetch": 15.97531,
+          "list": 2.447198,
+          "search": 7.193802
         },
         "throughputRps": {
-          "send": 12.95098,
-          "fetch": 62.6804,
-          "list": 299.7828,
-          "search": 133.7274
+          "send": 12.85276,
+          "fetch": 61.73906,
+          "list": 293.5495,
+          "search": 131.5407
         },
-        "timedCpuSec": 133.23,
-        "peakMemoryMiB": 276.3281
+        "timedCpuSec": 135.64,
+        "peakMemoryMiB": 278.9219
       },
       "mcp_agent_mail_rust": {
         "benchName": "mcp_agent_mail_rust",
         "inReadmeCharts": true,
         "startupHyperfineMs": {
-          "mean": 201.7,
-          "sd": 4.2,
-          "min": 195.5,
-          "max": 209.9
+          "mean": 186.6,
+          "sd": 7.3,
+          "min": 176.5,
+          "max": 212.4
         },
-        "readyInProcessMs": 172.506,
-        "idleMemoryMiB": 266.8828,
+        "readyInProcessMs": 445.5201,
+        "idleMemoryMiB": 181.5508,
         "idleCpuMsPerMin": 120,
-        "seedLoadMs": 3221.142,
+        "seedLoadMs": 3431.907,
         "latencyMs": {
-          "send": 12.98254,
-          "fetch": 1.931285,
-          "list": 1.602942,
-          "search": 24.16061
+          "send": 13.85314,
+          "fetch": 1.869254,
+          "list": 1.384116,
+          "search": 6.857654
         },
         "throughputRps": {
-          "send": 274.8834,
-          "fetch": 2790.729,
-          "list": 4375.93,
-          "search": 71.19283
+          "send": 258.2058,
+          "fetch": 2462.975,
+          "list": 4196.312,
+          "search": 68.02585
         },
-        "timedCpuSec": 48.31,
-        "peakMemoryMiB": 829.1523
+        "timedCpuSec": 47.89,
+        "peakMemoryMiB": 681.6055
       },
       "project-relay": {
         "benchName": "Project Relay",
         "inReadmeCharts": true,
         "startupHyperfineMs": {
-          "mean": 111.1,
-          "sd": 2.7,
-          "min": 107.3,
-          "max": 117.3
+          "mean": 99.7,
+          "sd": 2.2,
+          "min": 97.3,
+          "max": 105.7
         },
-        "readyInProcessMs": 77.78963,
-        "idleMemoryMiB": 102.5352,
+        "readyInProcessMs": 77.84846,
+        "idleMemoryMiB": 102.9922,
         "idleCpuMsPerMin": 30,
-        "seedLoadMs": 380.2079,
+        "seedLoadMs": 372.8778,
         "latencyMs": {
-          "send": 1.113246,
-          "fetch": 1.192168,
-          "list": 1.172876,
+          "send": 1.100629,
+          "fetch": 1.202631,
+          "list": 1.210053,
           "search": null
         },
         "throughputRps": {
-          "send": 1211.534,
-          "fetch": 1398.374,
-          "list": 1293.001,
+          "send": 1189.101,
+          "fetch": 1376.74,
+          "list": 1276.996,
           "search": null
         },
-        "timedCpuSec": 3.35,
-        "peakMemoryMiB": 268.5859
+        "timedCpuSec": 3.4,
+        "peakMemoryMiB": 269.9414
       }
     }
   },

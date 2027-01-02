@@ -44,7 +44,7 @@ Then measure on a machine doing nothing else:
 
 ```bash
 bun bench/comparison/measure.ts /path/to/run swarmail rust python inbox agentbus relay
-bun bench/comparison/summarize.ts /path/to/run 0.11.1 2026-12-22
+bun bench/comparison/summarize.ts /path/to/run 0.12.1 2027-01-02
 ```
 
 The output directory must not exist. `summarize.ts` takes the Swarmail release
