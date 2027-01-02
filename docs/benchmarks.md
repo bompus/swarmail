@@ -234,8 +234,10 @@ when they stalled memory or disk. That happened 17 times.
 Swarmail also ran a second time in every round, to show how far two runs of the
 same server differ. Most medians of the two sets differ by 10% or less. Fetches
 differ most: 0.070 and 0.084 ms for a single client, and 20,300 and 15,000
-requests per second for eight. Every lead Swarmail has on this page is wider
-than that difference, and its slowest round beat every other server's fastest.
+requests per second for eight. Swarmail's lead is wider than that, and its
+slowest round beat every other server's fastest, in every measurement but one:
+the p99 of sends, where its slowest round (1.17 ms) was behind agent-inbox's
+fastest (1.10 ms).
 
 [`comparison-rounds.json`](../bench/results/comparison-rounds.json) has every
 round's figures, and [the driver's README](../bench/comparison/README.md) says
