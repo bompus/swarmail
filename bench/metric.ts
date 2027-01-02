@@ -193,7 +193,12 @@ async function times(
 }
 
 /** These vary in both directions, so their median is steadier. */
-const MEDIAN = new Set(["server after its start"]);
+const MEDIAN = new Set([
+  "server after its start",
+  "server after the calls",
+  "search messages",
+  "read a thread",
+]);
 /** The lowest sample of each row, because other work on the machine only adds time, or its median. */
 function valuesOf(samples: Samples): Values {
   return Object.fromEntries(
