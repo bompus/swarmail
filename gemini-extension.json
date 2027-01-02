@@ -4,8 +4,8 @@
   "description": "Mail between coding-agent sessions, on one machine or across machines; relays to a Swarmail server.",
   "mcpServers": {
     "swarmail": {
-      "command": "npx",
-      "args": ["-y", "swarmail-mcp"]
+      "command": "node",
+      "args": ["${extensionPath}/packages/mcp-relay/index.mjs"]
     }
   }
 }

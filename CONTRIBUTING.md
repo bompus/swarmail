@@ -218,7 +218,7 @@ fails until every folder in `packages/` is named in this section.
   change. To change it, use the page's "Request update" link.
 - [Gemini CLI extensions gallery](https://geminicli.com/extensions/): the
   `gemini-extension.json` at the repository root, which adds the `swarmail` MCP
-  server through `npx -y swarmail-mcp`. People install it with `gemini
+  server through the relay in `packages/mcp-relay`. People install it with `gemini
   extensions install https://github.com/bompus/swarmail`; `docs/install.md` says so.
   Gemini CLI installs the latest GitHub release when a repository has one, so a
   change to the manifest reaches users with the next release. The gallery's

@@ -76,15 +76,15 @@ installed one holds the port, so stop the service first if you run it that way.
    bun scripts/configure-hooks.ts
    ```
 
-5. Add the MCP server to each agent host yourself, through the `swarmail-mcp` relay, which sends the token.
+5. Add the MCP server to each agent host yourself, through the relay in that clone, which sends the token.
    `scripts/configure-mcp.ts` only registers a server on the same machine. In a host that reads JSON, use full paths:
 
    ```json
    {
      "mcpServers": {
        "swarmail": {
-         "command": "npx",
-         "args": ["-y", "swarmail-mcp"],
+         "command": "node",
+         "args": ["/home/you/swarmail/packages/mcp-relay/index.mjs"],
          "env": {
            "SWARMAIL_URL": "http://<hub address>:18765/mcp/",
            "SWARMAIL_TOKEN_FILE": "/home/you/.config/swarmail-token"

@@ -34,6 +34,10 @@ server runs, every request gets an error saying where to find those steps.
 npx -y swarmail-mcp
 ```
 
+To run one installed copy in every folder, and to save the memory of `npx`,
+install it with `npm install -g swarmail-mcp` and use `swarmail-mcp` as the
+command.
+
 It forwards each JSON-RPC message to `SWARMAIL_URL`
 (default `http://127.0.0.1:18765/mcp/`). Node 18 or newer, no dependencies.
 For a server on another machine, follow the

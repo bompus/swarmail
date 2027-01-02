@@ -10,6 +10,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 - A recipient named twice in one list is stored once, and a reservation conflict names up to 10 holders.
 - Comparing reserved paths is faster, most of all for paths without wildcards.
 - A woken session always gets the same one-line notice, also from an older server.
+- The Gemini CLI extension starts the relay that comes with it, and `docs/remote-machines.md` uses the relay of the clone, so neither downloads one with `npx`.
 
 ### Fixed
 

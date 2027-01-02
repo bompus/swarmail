@@ -142,7 +142,7 @@ repository to see it, then [send a first message](docs/first-message.md). If
 something fails, see [Troubleshooting](docs/troubleshooting.md).
 
 [Install in detail](docs/install.md) covers how each step picks hosts, WSL,
-macOS, Windows, the `npx -y swarmail-mcp` relay, the Gemini CLI extension and the
+macOS, Windows, the `swarmail-mcp` relay, the Gemini CLI extension and the
 optional git guard.
 
 If Swarmail is useful to you, please [star it on GitHub](https://github.com/bompus/swarmail). It helps other

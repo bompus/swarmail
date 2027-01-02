@@ -58,7 +58,7 @@ previews: [macOS](#macos-preview), [Windows](#native-windows-preview).
    the same server.
 
    An MCP client that installs servers from a registry, or speaks only stdio,
-   can run `npx -y swarmail-mcp` instead. That
+   can run `swarmail-mcp` instead, after `npm install -g swarmail-mcp`. That
    [relay](../packages/mcp-relay/README.md) forwards each request to the server
    from step 2 and installs nothing itself. Gemini CLI can install the
    repository as an extension that adds only that relay as the `swarmail` MCP
