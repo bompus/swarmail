@@ -3,6 +3,16 @@ import type { Database } from "bun:sqlite";
 import type { Identity } from "./tag.ts";
 
 export const PING_SUBJECT = "swarmail ping";
+/** The idempotency key of the deadline reminder (overdue.ts) to one recipient of a message. */
+export const reminderKey = (messageId: unknown, recipient: unknown) =>
+  `swarmail-overdue:${messageId}:${recipient}`;
+
+/**
+ * Whether these reply_message arguments are that reminder. `swarmail overdue` sends it in the original sender's name,
+ * so it does not count as that agent's activity.
+ */
+export const isReminder = (a: { idempotency_key?: unknown; message_id?: unknown; to?: unknown }) =>
+  a.idempotency_key === reminderKey(a.message_id, a.to);
 
 /** T3 threads retain their identity across provider replacement; standalone IDs include their host. */
 export function noticeOwner(

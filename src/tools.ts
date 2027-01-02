@@ -12,6 +12,7 @@ import {
   RESOURCE_NOTICE_SCHEMA,
   RESOURCE_SEND_CONSTRAINTS,
 } from "./resource-notice.ts";
+import { isReminder } from "./wake-notices.ts";
 import {
   type Args,
   agentOut,
@@ -475,8 +476,12 @@ export const TOOLS: Tool[] = [
     required: ["project_key", "message_id", "sender_name", "body_md"],
     wakes: true,
     run: (s, a) => {
-      const p = s.project(a.project_key),
+      const p = s.project(a.project_key);
+      let sender = s.agent(p, a.sender_name, "sender_name");
+      // A retired sender comes back even for a reminder, so the recipient can reply to it.
+      if (!isReminder(a) || sender.retired_at != null) {
         sender = s.acting(p, a.sender_name, "sender_name");
+      }
       const original = s.message(p, a.message_id);
       const prefix = a.subject_prefix ?? "Re:";
       const subject = original.subject.toLowerCase().startsWith(prefix.toLowerCase())

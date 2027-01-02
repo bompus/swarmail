@@ -17,6 +17,7 @@ Notable changes to Swarmail. Versions follow [semantic versioning](https://semve
 ### Fixed
 
 - `swarmail overdue` stops a `SWARMAIL_NOTIFY` command that is still running after 30 seconds and sends the report again on the next run. Such a command used to block every later check.
+- Automatic reminders wake recipients in T3 threads, skip closed T3 threads and no longer count as the original sender's activity.
 - An interrupted `swarmail overdue` run no longer loses its record of what it sent, and its reports quote project paths that contain spaces.
 
 ## 0.12.0 - 2026-12-23

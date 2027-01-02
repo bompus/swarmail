@@ -10,6 +10,7 @@ import { basename, dirname, join } from "node:path";
 import { renameOver } from "./files.ts";
 import { call as mcpCall } from "./mail.ts";
 import { databasePath, isLoopbackUrl, stateHome, swarmailUrl } from "./paths.ts";
+import { reminderKey } from "./wake-notices.ts";
 
 type Call = (name: string, args: Record<string, unknown>) => Promise<any>;
 export interface Note {
@@ -28,7 +29,7 @@ export interface Overdue {
   sender: string;
   recipient: string;
   created_ts: number;
-  /** 1 when the sender is retired: it could still send a reminder, but not receive the reply. */
+  /** 1 when the sender is retired or its T3 thread is closed, so it could not receive the reply to a reminder. */
   sender_retired: number;
 }
 
@@ -46,13 +47,19 @@ export function overdueRows(
       .get()!.user_version;
     // A withdrawn delivery no longer asks its recipient for anything; databases before schema 6 cannot withdraw.
     const live = version >= 6 ? "AND r.withdrawn_ts IS NULL" : "";
+    // A T3 thread known to be settled, archived or deleted takes no mail. Databases before schema 4 do not record it.
+    const closed = (agent: string) =>
+      version >= 4
+        ? `EXISTS (SELECT 1 FROM session_lifecycle l WHERE l.profile = ${agent}.lifecycle_profile
+             AND l.thread_id = ${agent}.lifecycle_thread AND l.state <> 'active')`
+        : "0";
     return db
       .query<Overdue, [number, number]>(
         `SELECT m.id, m.subject, p.human_key AS project, s.name AS sender, a.name AS recipient, m.created_ts,
-                s.retired_at IS NOT NULL AS sender_retired
+                (s.retired_at IS NOT NULL OR ${closed("s")}) AS sender_retired
            FROM message_recipients r JOIN messages m ON m.id = r.message_id JOIN agents a ON a.id = r.agent_id
            JOIN agents s ON s.id = m.sender_id JOIN projects p ON p.id = m.project_id
-          WHERE m.ack_required = 1 AND r.ack_ts IS NULL AND a.retired_at IS NULL ${live}
+          WHERE m.ack_required = 1 AND r.ack_ts IS NULL AND a.retired_at IS NULL AND NOT ${closed("a")} ${live}
             AND m.created_ts < ?1 AND m.created_ts > ?2
           ORDER BY m.id`,
       )
@@ -129,7 +136,11 @@ export async function checkOverdue({
     const sent = next.nudged[key];
     if (sent === undefined && r.sender_retired) {
       if (!next.escalated.includes(key)) {
-        escalate(r, key, `after ${age} min, and its sender is retired, so no reminder was sent`);
+        escalate(
+          r,
+          key,
+          `after ${age} min, and its sender is retired or closed, so no reminder was sent`,
+        );
       }
     } else if (sent === undefined) {
       actions.push(
@@ -142,12 +153,14 @@ export async function checkOverdue({
         await call("reply_message", {
           project_key: r.project,
           message_id: r.id,
-          idempotency_key: `swarmail-overdue:${key}`,
+          idempotency_key: reminderKey(r.id, r.recipient),
           sender_name: r.sender,
           // reply_message defaults to the original sender and copies ack_required; neither fits a reminder.
           to: [r.recipient],
           ack_required: false,
           importance: "normal",
+          // Mail to a T3 thread is quiet by default, and a quiet reminder would reach no idle recipient.
+          notification_policy: "wake",
           subject_prefix: "Reminder (automatic):",
           body_md:
             `Automatic reminder from the Swarmail deadline check, sent in ${r.sender}'s name: this thread's ` +
@@ -206,6 +219,23 @@ export function notifyCommand(env: NodeJS.ProcessEnv, timeoutMs = 30_000): Notif
   };
 }
 
+/**
+ * Has the server read T3's thread states again, which it otherwise does only when a tool call or a wait needs them, so
+ * a thread closed since then is seen as closed. Best effort: with the server down, the states it last recorded are used.
+ */
+async function refreshThreadStates(env: NodeJS.ProcessEnv): Promise<void> {
+  try {
+    const res = await fetch(new URL("/lifecycle/reconcile", swarmailUrl(env)), {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    await res.body?.cancel();
+  } catch {
+    // The reminder calls below report a server that does not answer.
+  }
+}
+
 export async function overdue(
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
@@ -249,6 +279,7 @@ export async function overdue(
   } catch {
     // First run.
   }
+  await refreshThreadStates(env);
   const result = await checkOverdue({
     rows: overdueRows(dbPath, minutes, windowH),
     call: (name, a) => mcpCall(env, name, a),

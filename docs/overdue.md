@@ -4,13 +4,15 @@
 deadline has passed, does two things:
 
 1. It sends the recipient one reminder in the same thread. The reminder is sent as the original sender, so a reply goes
-   back to them, and it does not ask for an acknowledgement itself. If the sender is retired, no reminder is sent.
+   back to them, but it does not count as that sender's activity. It wakes the recipient and does not ask for an
+   acknowledgement itself. If the sender is retired or its T3 thread is closed, no reminder is sent.
 2. If the mail is still unacknowledged one deadline after the reminder, or no reminder could be sent, it reports the
    problem to the operator once.
 
-Retired recipients, withdrawn deliveries, acknowledged mail and mail older than the window are left alone. Mail that
-passes the window's edge before its second deadline is not escalated. The command runs once and exits;
-run it from a timer. Every 10 minutes works.
+Retired recipients, withdrawn deliveries, acknowledged mail and mail older than the window are left alone. So are
+recipients whose T3 thread is settled, archived or deleted, when the server follows T3's thread states
+([`SWARMAIL_T3_LIFECYCLE`](wake-bridges.md#local-t3-lifecycle)). Mail that passes the window's edge before its second deadline is not
+escalated. The command runs once and exits; run it from a timer. Every 10 minutes works.
 
 ```
 swarmail overdue [--dry-run]

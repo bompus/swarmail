@@ -1,4 +1,5 @@
 import { afterAll, expect, spyOn, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -353,12 +354,14 @@ test("the overdue command prints what it would do for --dry-run and records noth
   const run = await overdueSetup("/w/dry");
   try {
     const cli = join(import.meta.dir, "../src/cli.ts");
-    const res = spawnSync(process.execPath, [cli, "overdue", "--dry-run"], {
-      encoding: "utf8",
+    // Not spawnSync: the command asks the server, which runs in this process.
+    const res = Bun.spawn([process.execPath, cli, "overdue", "--dry-run"], {
       env: { ...process.env, ...run.env },
+      stdout: "pipe",
     });
-    expect(res.status).toBe(0);
-    expect(res.stdout).toContain(`would remind GreenCastle about #${run.id} from BlueLake`);
+    const stdout = await new Response(res.stdout).text();
+    expect(await res.exited).toBe(0);
+    expect(stdout).toContain(`would remind GreenCastle about #${run.id} from BlueLake`);
     expect(existsSync(join(run.env.XDG_STATE_HOME, "swarmail-overdue", "state.json"))).toBe(false);
   } finally {
     run.stop();
@@ -515,6 +518,173 @@ test("a window no longer than the deadline is refused, because no mail could eve
     expect(error.mock.calls.flat().join("\n")).toContain("SWARMAIL_OVERDUE_WINDOW_HOURS");
   } finally {
     error.mockRestore();
+    run.stop();
+  }
+});
+
+test("a reminder is not the original sender's activity", async () => {
+  const run = await overdueSetup("/w/activity");
+  try {
+    const sender = () =>
+      run.db
+        .query("SELECT last_active_ts, session_ended_ts FROM agents WHERE name = 'BlueLake'")
+        .get();
+    run.db.run(
+      "UPDATE agents SET last_active_ts = 5, session_ended_ts = 6 WHERE name = 'BlueLake'",
+    );
+    await quiet(() => overdue([], run.env));
+    expect(readFileSync(stateFile(run.env), "utf8")).toContain(`${run.id}:GreenCastle`); // it was sent
+    expect(sender()).toEqual({ last_active_ts: 5, session_ended_ts: 6 });
+  } finally {
+    run.stop();
+  }
+});
+
+test("a reply in a retired or active agent's name counts as activity unless it is the reminder itself", async () => {
+  const run = await overdueSetup("/w/reminder-key");
+  try {
+    const reply = (idempotency_key: string) =>
+      call(run.env, "reply_message", {
+        project_key: "/w/reminder-key",
+        message_id: run.id,
+        sender_name: "BlueLake",
+        to: ["GreenCastle"],
+        body_md: "b",
+        idempotency_key,
+      });
+    const sender = () =>
+      run.db
+        .query<{ last_active_ts: number; retired_at: number | null }, []>(
+          "SELECT last_active_ts, retired_at FROM agents WHERE name = 'BlueLake'",
+        )
+        .get()!;
+    const age = (retired: number | null) =>
+      run.db.run("UPDATE agents SET last_active_ts = 5, retired_at = ? WHERE name = 'BlueLake'", [
+        retired,
+      ]);
+    age(null);
+    await reply("swarmail-overdue:my own key");
+    expect(sender().last_active_ts).toBeGreaterThan(5);
+    // Retired after the check listed it: it comes back, so GreenCastle can answer.
+    age(6);
+    await reply(`swarmail-overdue:${run.id}:GreenCastle`);
+    expect(sender().retired_at).toBeNull();
+  } finally {
+    run.stop();
+  }
+});
+
+test("a T3 thread closed since the server last looked gets neither a reminder nor a report", async () => {
+  const root = mkdtempSync(join(tmpdir(), "swarmail-overdue-t3-"));
+  const source = new Database(join(root, "t3.sqlite"), { create: true });
+  source.run(
+    "CREATE TABLE orchestration_v2_projection_metadata (projection_name TEXT PRIMARY KEY, schema_version INTEGER, last_sequence INTEGER)",
+  );
+  source.run(
+    "INSERT INTO orchestration_v2_projection_metadata VALUES ('thread-projections', 2, 1)",
+  );
+  source.run(
+    "CREATE TABLE orchestration_events (sequence INTEGER PRIMARY KEY, event_id TEXT UNIQUE)",
+  );
+  source.run("INSERT INTO orchestration_events VALUES (1, 'event-1')");
+  source.run(
+    "CREATE TABLE orchestration_v2_projection_threads (thread_id TEXT PRIMARY KEY, archived_at TEXT, deleted_at TEXT, payload_json TEXT)",
+  );
+  source.run(
+    `INSERT INTO orchestration_v2_projection_threads VALUES ('thread-one', NULL, NULL, '{"settledAt":null,"settledOverride":null}')`,
+  );
+  const own = createServer(join(root, "mail.sqlite3"), 0, {
+    retireIdleDays: 0,
+    t3Lifecycle: {
+      profile: "local",
+      databasePath: join(root, "t3.sqlite"),
+      eventTable: "orchestration_events",
+    },
+  });
+  const run = {
+    SWARMAIL_DB: join(root, "mail.sqlite3"),
+    SWARMAIL_URL: `http://127.0.0.1:${own.server.port}/mcp/`,
+    XDG_STATE_HOME: join(root, "state"),
+    SWARMAIL_OVERDUE_MINUTES: "0",
+  };
+  try {
+    const agent = { project_key: "/w/t3-late", program: "t", model: "m" };
+    await call(run, "register_agent", { ...agent, name: "BlueLake" });
+    await call(run, "register_agent", {
+      ...agent,
+      name: "GreenCastle",
+      task_description: "[t3:thread-one codex:native-one]",
+    });
+    await call(run, "send_message", {
+      project_key: "/w/t3-late",
+      sender_name: "BlueLake",
+      to: ["GreenCastle"],
+      subject: "ack me",
+      body_md: "b",
+      ack_required: true,
+    });
+    await Bun.sleep(5);
+    source.run("INSERT INTO orchestration_events VALUES (2, 'event-2')");
+    source.run("UPDATE orchestration_v2_projection_metadata SET last_sequence = 2");
+    source.run(
+      "UPDATE orchestration_v2_projection_threads SET archived_at = '2026-10-06T00:00:00Z'",
+    );
+    expect(await quiet(() => overdue([], run))).toBe(0);
+    expect(JSON.parse(readFileSync(stateFile(run), "utf8"))).toEqual({ nudged: {}, escalated: [] });
+  } finally {
+    void own.server.stop(true);
+    own.db.close();
+    source.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a reminder to a T3 recipient wakes it", async () => {
+  const run = await overdueSetup("/w/t3-wake");
+  try {
+    await call(run.env, "register_agent", {
+      project_key: "/w/t3-wake",
+      program: "t",
+      model: "m",
+      name: "GreenCastle",
+      task_description: "[t3:receiver-thread codex:receiver-session]",
+    });
+    await quiet(() => overdue([], run.env));
+    expect(
+      run.db
+        .query(
+          "SELECT notification_policy FROM messages WHERE subject LIKE 'Reminder (automatic):%'",
+        )
+        .all(),
+    ).toEqual([{ notification_policy: "wake" }]);
+  } finally {
+    run.stop();
+  }
+});
+
+test("a closed T3 thread is skipped as a recipient and counts as a retired sender", async () => {
+  const run = await overdueSetup("/w/t3-closed");
+  const rows = () => overdueRows(run.env.SWARMAIL_DB, 0, 24, Date.now() + 1000);
+  const bind = (name: string, state: string) => {
+    run.db.run(
+      "UPDATE agents SET lifecycle_profile = 'local', lifecycle_thread = ?1 WHERE name = ?1",
+      [name],
+    );
+    run.db.run("INSERT OR REPLACE INTO session_lifecycle VALUES ('local', ?, ?, 1)", [name, state]);
+  };
+  try {
+    for (const state of ["settled", "archived", "deleted"]) {
+      bind("GreenCastle", state);
+      expect(rows()).toEqual([]);
+    }
+    bind("GreenCastle", "active");
+    expect(rows()).toMatchObject([{ id: run.id, sender_retired: 0 }]);
+    bind("BlueLake", "archived");
+    expect(rows()).toMatchObject([{ id: run.id, sender_retired: 1 }]);
+    // A thread T3 has not confirmed yet is not known to be closed.
+    run.db.run("DELETE FROM session_lifecycle");
+    expect(rows()).toMatchObject([{ id: run.id, sender_retired: 0 }]);
+  } finally {
     run.stop();
   }
 });
