@@ -55,7 +55,7 @@ const TASK = prop(
 );
 const RESERVATION_REASON = prop(
   "string",
-  "Shown to agents whose reservation conflicts, at most 4000 characters.",
+  "Why you reserve the paths, at most 4000 characters. list_file_reservations shows it.",
 );
 const IDEMPOTENCY_KEY = prop(
   "string",
