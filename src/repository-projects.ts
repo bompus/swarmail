@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { REPOSITORY_PREFIX, originUrl, repositoryKey, repositoryName } from "./checkout.ts";
+import { finder } from "./checkout-names.ts";
 import { freeSlug, nowUs } from "./db.ts";
 import type { Project } from "./store.ts";
 
@@ -25,10 +26,10 @@ const remember = (db: Database, name: string, project: Project): void => {
  * it off so they write nothing.
  */
 export function projectOf(db: Database, name: string, persist = false): Project | null {
-  const holds = (project: Project): boolean =>
-    isAbsolute(project.human_key) &&
-    existsSync(project.human_key) &&
-    repositoryKey(project.human_key) === name;
+  // A new project can follow from an empty result, so then no remembered answer counts.
+  const matches = persist ? (dir: string) => repositoryKey(dir) === name : finder(name);
+  const holds = ({ human_key }: Project) =>
+    isAbsolute(human_key) && existsSync(human_key) && matches(human_key);
   const keeps = (project: Project): boolean => {
     const url =
       isAbsolute(project.human_key) && existsSync(project.human_key)

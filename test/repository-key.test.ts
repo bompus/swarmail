@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { projectFor, repositoryKey, repositoryName } from "../src/checkout.ts";
 import { openDatabase } from "../src/db.ts";
+import { branch } from "../src/location.ts";
 import { pruneGoneProjects } from "../src/server.ts";
 import type { Args } from "../src/store.ts";
 import { createTools } from "../src/tools.ts";
@@ -328,3 +329,177 @@ test("a name whose project a checkout adopted still gets its own project after t
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a lookup by repository name notices a changed origin", () => {
+  const dir = mkdtempSync(join(tmpdir(), "repo-key-"));
+  const db = openDatabase(":memory:");
+  try {
+    const tools = createTools(db, { databasePath: ":memory:" }) as Record<
+      "ensure_project" | "list_agents",
+      (a: Args) => any
+    >;
+    const first = repo(dir, "first", "https://host.example/team/first.git");
+    const plain = repo(dir, "plain");
+    for (const human_key of [first, plain]) {
+      tools.ensure_project({ human_key });
+    }
+    const list = (repository: string) =>
+      tools.list_agents({ project_key: `git:host.example/team/${repository}` });
+    expect(() => list("other")).toThrow("not found");
+    expect(list("first")).toEqual([]);
+    Bun.spawnSync(["git", "-C", first, "remote", "set-url", "origin", "git@host.example:team/new"]);
+    Bun.spawnSync(["git", "-C", plain, "remote", "add", "origin", "git@host.example:team/plain"]);
+    expect(() => list("first")).toThrow("not found");
+    expect(list("new")).toEqual([]);
+    expect(list("plain")).toEqual([]);
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a remembered checkout never makes a second project for its repository", () => {
+  const dir = mkdtempSync(join(tmpdir(), "repo-key-"));
+  const db = openDatabase(":memory:");
+  const { PATH, GIT_CONFIG_GLOBAL } = process.env;
+  const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { env: process.env });
+  try {
+    const config = join(dir, "config");
+    process.env.GIT_CONFIG_GLOBAL = config;
+    const tools = createTools(db, { databasePath: ":memory:" }) as Record<
+      "ensure_project" | "list_agents",
+      (a: Args) => any
+    >;
+    const ensure = (human_key: string) => tools.ensure_project({ human_key }).human_key;
+    const island = join(dir, "island");
+    ensure(island);
+    const main = repo(dir, "main", "https://host.example/team/one.git");
+    git(
+      "-C",
+      main,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "x",
+    );
+    git("-C", main, "worktree", "add", "-q", island);
+
+    // Git cannot be started for the first look.
+    process.env.PATH = dir;
+    expect(() => tools.list_agents({ project_key: "git:host.example/team/one" })).toThrow();
+    process.env.PATH = PATH;
+    expect(tools.list_agents({ project_key: "git:host.example/team/one" })).toEqual([]);
+    // The configuration of a linked worktree is that of its repository.
+    git("-C", main, "remote", "set-url", "origin", "https://host.example/team/two.git");
+    expect(ensure("git:host.example/team/two")).toBe(island);
+    // The user's own configuration can change what an origin reaches.
+    expect(() => tools.list_agents({ project_key: "git:mirror.example/team/two" })).toThrow();
+    git("config", "--global", "url.https://mirror.example/.insteadOf", "https://host.example/");
+    expect(ensure("git:mirror.example/team/two")).toBe(island);
+    // A file that this configuration includes is not watched, but no project is made and no mail filed on an old answer.
+    const included = join(dir, "included");
+    git("config", "--global", "include.path", included);
+    expect(() => tools.list_agents({ project_key: "git:other.example/two" })).toThrow();
+    git(
+      "config",
+      "--file",
+      included,
+      "url.https://other.example/.insteadOf",
+      "https://host.example/team/",
+    );
+    expect(() => tools.list_agents({ project_key: "git:mirror.example/team/two" })).toThrow();
+    expect(ensure("git:other.example/two")).toBe(island);
+    expect(db.query("SELECT count(*) AS n FROM projects").get()).toEqual({ n: 1 });
+  } finally {
+    process.env.PATH = PATH;
+    if (GIT_CONFIG_GLOBAL === undefined) {
+      delete process.env.GIT_CONFIG_GLOBAL;
+    } else {
+      process.env.GIT_CONFIG_GLOBAL = GIT_CONFIG_GLOBAL;
+    }
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.skipIf(process.platform === "win32")(
+  "looking for a repository that is not here asks git about each checkout once",
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "repo-key-"));
+    const db = openDatabase(":memory:");
+    const { PATH } = process.env;
+    try {
+      const tools = createTools(db, { databasePath: ":memory:" }) as Record<
+        "ensure_project" | "list_agents",
+        (a: Args) => any
+      >;
+      for (const name of ["one", "two"]) {
+        tools.ensure_project({
+          human_key: repo(dir, name, `https://host.example/team/${name}.git`),
+        });
+      }
+      const bin = join(dir, "bin");
+      const log = join(dir, "log");
+      mkdirSync(bin);
+      writeFileSync(log, "");
+      writeFileSync(
+        join(bin, "git"),
+        `#!/bin/sh\necho run >> "${log}"\nPATH="${PATH}" exec git "$@"\n`,
+        { mode: 0o755 },
+      );
+      process.env.PATH = `${bin}:${PATH}`;
+      const runs = (project_key: string) => {
+        const before = readFileSync(log, "utf8").length;
+        try {
+          tools.list_agents({ project_key });
+        } catch {
+          // Not found, which is what some of these look-ups are for.
+        }
+        return (readFileSync(log, "utf8").length - before) / "run\n".length;
+      };
+      expect(runs("git:host.example/team/three")).toBe(2);
+      expect(runs("git:host.example/team/four")).toBe(0);
+      // A match is always confirmed by git.
+      expect(runs("git:host.example/team/two")).toBe(1);
+      // So is every checkout before a project is made.
+      tools.ensure_project({ human_key: "git:host.example/team/five" });
+      expect(readFileSync(log, "utf8")).toBe("run\n".repeat(5));
+    } finally {
+      process.env.PATH = PATH;
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+test.skipIf(process.platform === "win32")(
+  "a checkout whose HEAD or .git is no small ordinary file has no known branch",
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "repo-key-"));
+    try {
+      const clone = repo(dir, "clone");
+      const head = join(clone, ".git", "HEAD");
+      writeFileSync(head, "ref: refs/heads/topic\n");
+      expect(branch(clone)).toBe("topic");
+      const linked = join(dir, "linked");
+      mkdirSync(linked);
+      writeFileSync(join(linked, ".git"), `gitdir: ${join(clone, ".git")}\n`);
+      expect(branch(linked)).toBe("topic");
+      writeFileSync(head, "ref: refs/heads/" + "a".repeat(100_000));
+      expect(branch(clone)).toBeNull();
+      for (const file of [head, join(linked, ".git")]) {
+        rmSync(file);
+        Bun.spawnSync(["mkfifo", file]);
+      }
+      expect(branch(clone)).toBeNull();
+      expect(branch(linked)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);

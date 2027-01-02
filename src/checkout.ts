@@ -13,7 +13,8 @@ export function primaryCheckout(dir: string, run: (args: string[]) => string = g
   }
 }
 
-function git(args: string[]): string {
+/** What a git command prints. Throws when it fails or takes longer than 5 seconds. */
+export function git(args: string[]): string {
   return execFileSync("git", args, {
     encoding: "utf8",
     timeout: 5000,

@@ -2,6 +2,12 @@
 
 Notable changes to Swarmail. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- A server with many checkouts answers faster when a session on another machine names a repository it does not hold: it asks git about each checkout once, and again when its configuration changes or after 10 minutes.
+
 ## 0.12.1 - 2027-01-02
 
 ### Added
